@@ -13,7 +13,7 @@ class CLSCrawler(Crawler):
     """财联社"""
     
     def fetch(self, date_str) -> list:
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         try:
             params = {

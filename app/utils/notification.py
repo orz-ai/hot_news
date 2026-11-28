@@ -23,7 +23,7 @@ class DingTalkNotifier:
         self.enabled = self.config.get('dingtalk', {}).get('enabled', False)
         self.timeout = self.config.get('dingtalk', {}).get('timeout', 10)
         self.notify_success = self.config.get('dingtalk', {}).get('notify_success', False)
-        self.shanghai_tz = pytz.timezone('Asia/Shanghai')
+        self.utc_tz = pytz.UTC
         
         if not self.webhook_url and self.enabled:
             log.warning("DingTalk webhook URL not configured, notifications will be disabled")
@@ -124,7 +124,7 @@ class DingTalkNotifier:
     def send_crawler_error(self, crawler_name: str, error_msg: str, 
                           date_str: str, is_retry: bool = False) -> bool:
         """发送爬虫错误通知"""
-        current_time = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+        current_time = datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         retry_text = "重试失败" if is_retry else "首次失败"
         
         title = f"🚨 爬虫异常通知 - {crawler_name}"
@@ -148,7 +148,7 @@ class DingTalkNotifier:
     
     def send_crawler_timeout(self, timeout_seconds: int, date_str: str) -> bool:
         """发送爬虫超时通知"""
-        current_time = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+        current_time = datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         
         title = "⏰ 爬虫超时通知"
         content = f"""
@@ -173,7 +173,7 @@ class DingTalkNotifier:
         if success_count == total_count and not self.notify_success:
             return True
             
-        current_time = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+        current_time = datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         
         # 构建失败爬虫列表
         failed_list = "\n".join([f"- {name}" for name in failed_crawlers]) if failed_crawlers else ""
@@ -218,7 +218,7 @@ class DingTalkNotifier:
     
     def send_analysis_error(self, error_msg: str, date_str: str) -> bool:
         """发送数据分析错误通知"""
-        current_time = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+        current_time = datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         
         title = "🔍 数据分析异常通知"
         content = f"""

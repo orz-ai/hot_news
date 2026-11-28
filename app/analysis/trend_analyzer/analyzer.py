@@ -18,7 +18,7 @@ class TrendAnalyzer:
     def __init__(self):
         self.cache_key_prefix = "analysis:trend:"
         self.cache_expire = 3600  # 1小时缓存
-        self.shanghai_tz = pytz.timezone('Asia/Shanghai')
+        self.utc_tz = pytz.UTC
         # 定义主题分类
         self.categories = ["科技", "娱乐", "社会", "财经", "体育", "教育", "健康", "国际"]
         
@@ -65,7 +65,7 @@ class TrendAnalyzer:
                            cross(跨平台热点), advanced(高级分析)
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
         cache_key = f"{self.cache_key_prefix}{date_str}:{analysis_type}"
@@ -101,7 +101,7 @@ class TrendAnalyzer:
             date_str: 日期字符串，格式为YYYY-MM-DD
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
         cache_key = f"{self.cache_key_prefix}{date_str}:platform_comparison"
@@ -138,7 +138,7 @@ class TrendAnalyzer:
             refresh: 是否强制刷新缓存
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
         cache_key = f"{self.cache_key_prefix}{date_str}:cross_platform"
@@ -193,7 +193,7 @@ class TrendAnalyzer:
             refresh: 是否强制刷新缓存
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
         cache_key = f"{self.cache_key_prefix}{date_str}:advanced_analysis"
@@ -280,7 +280,7 @@ class TrendAnalyzer:
             "hot_keywords": hot_keywords,
             "topic_distribution": topic_distribution,
             "related_topic_groups": related_topic_groups,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
     
     def _analyze_platform_comparison(self, all_data: Dict[str, List], date_str: str) -> Dict[str, Any]:
@@ -301,7 +301,7 @@ class TrendAnalyzer:
             "platform_stats": platform_stats,
             "platform_rankings": platform_rankings,
             "platform_update_frequency": platform_update_frequency,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
     
     def _get_platform_rankings(self, all_data: Dict[str, List]) -> List[Dict[str, Any]]:
@@ -411,7 +411,7 @@ class TrendAnalyzer:
                                 continue
                     elif isinstance(update_time, (int, float)):
                         # 如果是时间戳
-                        hour = datetime.fromtimestamp(update_time).hour
+                        hour = datetime.fromtimestamp(update_time, pytz.UTC).hour
                     else:
                         continue
                     
@@ -477,7 +477,7 @@ class TrendAnalyzer:
             "date": date_str,
             "analysis_type": "cross_platform",
             "common_topics": common_topics,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
     
     def _analyze_advanced(self, all_data: Dict[str, List], date_str: str) -> Dict[str, Any]:
@@ -498,7 +498,7 @@ class TrendAnalyzer:
             "keyword_clouds": keyword_clouds,
             "sentiment_analysis": sentiment_analysis,
             "trend_evolution": trend_evolution,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
     
     def _extract_hot_keywords(self, all_data: Dict[str, List]) -> List[Dict[str, Any]]:
@@ -1487,7 +1487,7 @@ class TrendAnalyzer:
             keyword_count: 返回的关键词数量，默认为200
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
         cache_key = f"analysis:keyword_cloud:{date_str}"
@@ -1523,7 +1523,7 @@ class TrendAnalyzer:
             "message": "关键词云数据生成成功",
             "date": date_str,
             "keyword_clouds": keyword_clouds,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
         
         # 缓存结果
@@ -1540,7 +1540,7 @@ class TrendAnalyzer:
             platforms: 指定要分析的平台列表
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
         cache_key = f"analysis:data_visualization:{date_str}"
@@ -1581,7 +1581,7 @@ class TrendAnalyzer:
             "date": date_str,
             "topic_heat_distribution": topic_distribution,
             "platforms": list(all_platform_data.keys()),
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
         
         # 缓存结果
@@ -1598,7 +1598,7 @@ class TrendAnalyzer:
             time_range: 预测时间范围，可选值为 24h(24小时), 7d(7天), 30d(30天)
         """
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 验证时间范围参数
         valid_time_ranges = ["24h", "7d", "30d"]
@@ -1640,7 +1640,7 @@ class TrendAnalyzer:
             "date": date_str,
             "time_range": time_range,
             "trend_evolution": trend_evolution,
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
         
         # 缓存结果

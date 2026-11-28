@@ -23,7 +23,7 @@ async def get_trend_analysis(date: Optional[str] = None, type: str = "main"):
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:trend:{date}:{type}"
@@ -42,7 +42,7 @@ async def get_trend_analysis(date: Optional[str] = None, type: str = "main"):
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/platform-comparison")
@@ -56,7 +56,7 @@ async def get_platform_comparison(date: Optional[str] = None):
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:trend:{date}:platform_comparison"
@@ -75,7 +75,7 @@ async def get_platform_comparison(date: Optional[str] = None):
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/cross-platform")
@@ -90,7 +90,7 @@ async def get_cross_platform_analysis(date: Optional[str] = None, refresh: bool 
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:trend:{date}:cross_platform"
@@ -111,7 +111,7 @@ async def get_cross_platform_analysis(date: Optional[str] = None, refresh: bool 
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/advanced")
@@ -126,7 +126,7 @@ async def get_advanced_analysis(date: Optional[str] = None, refresh: bool = Fals
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:trend:{date}:advanced_analysis"
@@ -147,7 +147,7 @@ async def get_advanced_analysis(date: Optional[str] = None, refresh: bool = Fals
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/prediction")
@@ -161,7 +161,7 @@ async def get_trend_prediction(date: Optional[str] = None):
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:prediction:{date}"
@@ -180,7 +180,7 @@ async def get_trend_prediction(date: Optional[str] = None):
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/keyword-cloud")
@@ -198,7 +198,7 @@ async def get_keyword_cloud(date: Optional[str] = None, refresh: bool = False, p
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:keyword_cloud:{date}"
@@ -225,7 +225,7 @@ async def get_keyword_cloud(date: Optional[str] = None, refresh: bool = False, p
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/data-visualization")
@@ -241,7 +241,7 @@ async def get_data_visualization(date: Optional[str] = None, refresh: bool = Fal
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 从缓存中获取数据
         cache_key = f"analysis:data_visualization:{date}"
@@ -267,7 +267,7 @@ async def get_data_visualization(date: Optional[str] = None, refresh: bool = Fal
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         }
 
 @router.get("/trend-forecast")
@@ -283,7 +283,7 @@ async def get_trend_forecast(date: Optional[str] = None, refresh: bool = False, 
     """
     try:
         if not date:
-            date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
         
         # 验证时间范围参数
         valid_time_ranges = ["24h", "7d", "30d"]
@@ -309,6 +309,6 @@ async def get_trend_forecast(date: Optional[str] = None, refresh: bool = False, 
         return {
             "status": "error",
             "message": str(e),
-            "date": date or datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d"),
+            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d"),
             "time_range": time_range
         } 

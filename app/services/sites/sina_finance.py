@@ -11,7 +11,7 @@ urllib3.disable_warnings()
 class SinaFinanceCrawler(Crawler):
     """新浪财经"""
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         try:
             headers = {

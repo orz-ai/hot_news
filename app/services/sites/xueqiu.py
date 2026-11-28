@@ -71,7 +71,7 @@ class XueqiuCrawler(Crawler):
             print(f"初始化雪球会话失败: {e}")
 
     def fetch(self, date_str) -> list:
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://xueqiu.com/hot_event/list.json?count=10"
         headers = {

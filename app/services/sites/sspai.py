@@ -16,7 +16,7 @@ urllib3.disable_warnings()
 class ShaoShuPaiCrawler(Crawler):
     """少数派"""
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://sspai.com/api/v1/article/index/page/get?limit=20&offset=0&created_at=0"
         

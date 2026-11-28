@@ -15,7 +15,7 @@ class TenXunWangCrawler(Crawler):
     """腾讯网"""
 
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
 
         url = "https://i.news.qq.com/gw/event/pc_hot_ranking_list?ids_hash=&offset=0&page_size=51&appver=15.5_qqnews_7.1.60&rank_id=hot"
 

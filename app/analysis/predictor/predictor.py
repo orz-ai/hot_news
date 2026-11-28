@@ -15,13 +15,13 @@ class TrendPredictor:
     def __init__(self):
         self.cache_key_prefix = "analysis:prediction:"
         self.cache_expire = 3600  # 1小时缓存
-        self.shanghai_tz = pytz.timezone('Asia/Shanghai')
+        self.utc_tz = pytz.UTC
         self.history_days = 7  # 使用过去7天的数据进行预测
     
     def get_prediction(self, date_str: Optional[str] = None) -> Dict[str, Any]:
         """获取指定日期的热点趋势预测"""
         if not date_str:
-            date_str = datetime.now(self.shanghai_tz).strftime("%Y-%m-%d")
+            date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
         cache_key = f"{self.cache_key_prefix}{date_str}"
@@ -51,7 +51,7 @@ class TrendPredictor:
                 "message": "正在准备热点趋势预测",
                 "detail": "我们正在对全网热点数据进行高级分析，请稍候...",
                 "date": date_str,
-                "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+                "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
             }
         
         # 预测结果
@@ -64,7 +64,7 @@ class TrendPredictor:
             "platform_trends": self._predict_platform_trends(historical_data),
             "keyword_predictions": self._predict_keywords(historical_data),
             "prediction_window": f"{self.history_days} days",
-            "updated_at": datetime.now(self.shanghai_tz).strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": datetime.now(self.utc_tz).strftime("%Y-%m-%d %H:%M:%S")
         }
         
         return result
@@ -107,7 +107,7 @@ class TrendPredictor:
                 "trend": "rising",
                 "prediction": {
                     "future_rank": "上升",
-                    "peak_time": f"{datetime.now(self.shanghai_tz) + timedelta(hours=random.randint(6, 24))}",
+                    "peak_time": f"{datetime.now(self.utc_tz) + timedelta(hours=random.randint(6, 24))}",
                     "duration": f"{random.randint(1, 3)}天",
                     "confidence": random.randint(70, 95)
                 },
@@ -152,7 +152,7 @@ class TrendPredictor:
             # 随机生成历史趋势数据
             history = []
             for i in range(self.history_days):
-                date = datetime.now(self.shanghai_tz) - timedelta(days=i)
+                date = datetime.now(self.utc_tz) - timedelta(days=i)
                 history.append({
                     "date": date.strftime("%Y-%m-%d"),
                     "percentage": round(random.uniform(5, 25), 1)
@@ -166,7 +166,7 @@ class TrendPredictor:
             # 预测未来趋势
             future = []
             for i in range(3):  # 预测未来3天
-                date = datetime.now(self.shanghai_tz) + timedelta(days=i+1)
+                date = datetime.now(self.utc_tz) + timedelta(days=i+1)
                 
                 # 基于当前值和趋势预测未来值
                 if trend == "rising":

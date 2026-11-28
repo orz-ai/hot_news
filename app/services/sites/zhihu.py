@@ -19,7 +19,7 @@ class ZhiHuCrawler(Crawler):
 
     def fetch(self, date_str):
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://www.zhihu.com/api/v3/explore/guest/feeds?limit=30&ws_qiangzhisafe=0"
         

@@ -91,7 +91,7 @@ def insert_news(news_list: List[Dict[str, Any]]) -> int:
                 cursor.execute(
                     """
                     INSERT INTO news (title, content, url, source, publish_time, created_at)
-                    VALUES (%s, %s, %s, %s, %s, NOW())
+                    VALUES (%s, %s, %s, %s, %s, UTC_TIMESTAMP())
                     """,
                     (
                         news.get('title', ''),

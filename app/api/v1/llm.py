@@ -9,7 +9,7 @@ from app.utils.logger import log
 
 
 router = APIRouter()
-SHANGHAI_TZ = pytz.timezone("Asia/Shanghai")
+UTC_TZ = pytz.UTC
 
 
 @router.get("/hot-summary")
@@ -22,7 +22,7 @@ async def get_hot_summary(date: Optional[str] = None, refresh: bool = False):
     """
     try:
         if not date:
-            date = datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d")
+            date = datetime.now(UTC_TZ).strftime("%Y-%m-%d")
 
         service = HotSummaryService()
         return service.get_summary(date, refresh)
@@ -31,7 +31,7 @@ async def get_hot_summary(date: Optional[str] = None, refresh: bool = False):
         return {
             "status": "error",
             "message": str(exc),
-            "date": date or datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d"),
+            "date": date or datetime.now(UTC_TZ).strftime("%Y-%m-%d"),
         }
 
 
@@ -48,5 +48,5 @@ async def get_latest_hot_summary():
         return {
             "status": "error",
             "message": str(exc),
-            "date": datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d"),
+            "date": datetime.now(UTC_TZ).strftime("%Y-%m-%d"),
         }

@@ -16,7 +16,7 @@ class BaiduNewsCrawler(Crawler):
     # 返回news_list
     def fetch(self, date_str) -> list:
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://top.baidu.com/api/board?platform=wise&tab=realtime"
 
@@ -56,7 +56,7 @@ class BaiduNewsCrawler(Crawler):
     @staticmethod
     def fetch_v0():
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://top.baidu.com/board?tab=realtime"
         proxies = {

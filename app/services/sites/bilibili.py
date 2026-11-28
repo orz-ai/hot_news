@@ -14,7 +14,7 @@ urllib3.disable_warnings()
 class BilibiliCrawler(Crawler):
 
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
 
         url = "https://api.bilibili.com/x/web-interface/popular"
 

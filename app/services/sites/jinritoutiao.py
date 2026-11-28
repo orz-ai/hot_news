@@ -20,7 +20,7 @@ class JinRiTouTiaoCrawler(Crawler):
 
     def fetch(self, date_str):
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc"
         

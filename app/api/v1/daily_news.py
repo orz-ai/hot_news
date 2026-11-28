@@ -23,7 +23,7 @@ def get_hot_news(date: str = None, platform: str = None):
         }
 
     if not date:
-        date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+        date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
 
     cacheKey = f"crawler:{platform}:{date}"
     result = cache.get(cacheKey)
@@ -53,7 +53,7 @@ def get_all_platforms_news(date: str = None):
         包含所有平台新闻的字典，键为平台名称，值为新闻列表
     """
     if not date:
-        date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+        date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
     
     all_news = {}
     
@@ -89,7 +89,7 @@ def get_multi_platforms_news(date: str = None, platforms: str = None):
         包含指定平台新闻的字典，键为平台名称，值为新闻列表
     """
     if not date:
-        date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+        date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
     
     if not platforms:
         return {
@@ -146,7 +146,7 @@ def search_news(keyword: str, date: str = None, platforms: str = None, limit: in
         包含搜索结果的字典，键为状态码、数据、消息、总结果数量和搜索结果数量
     """
     if not date:
-        date = datetime.now(pytz.timezone('Asia/Shanghai')).strftime("%Y-%m-%d")
+        date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
     
     # 确定要搜索的平台
     if platforms:

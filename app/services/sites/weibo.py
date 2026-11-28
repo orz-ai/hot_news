@@ -18,7 +18,7 @@ class WeiboCrawler(Crawler):
 
     def fetch(self, date_str):
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
 
         header = self.header.copy()
         header.update({

@@ -24,7 +24,7 @@ class WeiXinCrawler(Crawler):
     
     def fetch(self, date_str):
         """获取微信热门内容"""
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         browser_manager = BrowserManager()
         
         try:
@@ -77,7 +77,7 @@ class WeiXinCrawler(Crawler):
                 pass
                 
             result = []
-            current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            current_time = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
             
             # 获取文章列表
             articles = driver.find_elements(By.CSS_SELECTOR, ".article-item")
@@ -156,7 +156,7 @@ class WeiXinCrawler(Crawler):
             page_source, driver = browser_manager.get_page_content(url, wait_time=8)
             
             result = []
-            current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            current_time = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
             
             # 尝试点击排行榜标签
             try:

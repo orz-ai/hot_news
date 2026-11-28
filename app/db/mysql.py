@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 from .models import Base, News
 
@@ -20,8 +20,8 @@ class News:
         self.content = content
         self.url = url
         self.source = source
-        self.publish_time = publish_time or datetime.now()
-        self.created_at = datetime.now()
+        self.publish_time = publish_time or datetime.now(timezone.utc)
+        self.created_at = datetime.now(timezone.utc)
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> 'News':

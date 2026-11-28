@@ -12,7 +12,7 @@ from app.llm.schemas import HotNewsItem, HotSummaryResult
 from app.utils.logger import log
 
 
-SHANGHAI_TZ = pytz.timezone("Asia/Shanghai")
+UTC_TZ = pytz.UTC
 
 
 class HotSummaryService:
@@ -94,7 +94,7 @@ class HotSummaryService:
             previous_summary_date=previous_summary.get("date") if previous_summary else None,
             news_count=len(news_items),
             platforms=sorted({item.platform for item in news_items}),
-            generated_at=datetime.now(SHANGHAI_TZ).isoformat(),
+            generated_at=datetime.now(UTC_TZ).isoformat(),
         ).dict()
 
         self._save_summary(date_str, result)
@@ -181,9 +181,10 @@ class HotSummaryService:
             return True
 
         if last_time.tzinfo is None:
-            last_time = SHANGHAI_TZ.localize(last_time)
+            # Historical naive summary timestamps were recorded in Shanghai time.
+            last_time = pytz.timezone("Asia/Shanghai").localize(last_time)
 
-        return (datetime.now(SHANGHAI_TZ) - last_time).total_seconds() >= interval
+        return (datetime.now(UTC_TZ) - last_time).total_seconds() >= interval
 
     def should_generate_summary(self) -> bool:
         return self.is_due(self.llm_config)
@@ -197,4 +198,4 @@ class HotSummaryService:
         return f"{self.cache_key_prefix}{date_str}"
 
     def _get_today_str(self) -> str:
-        return datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d")
+        return datetime.now(UTC_TZ).strftime("%Y-%m-%d")

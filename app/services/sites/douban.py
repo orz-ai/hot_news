@@ -15,7 +15,7 @@ class DouBanCrawler(Crawler):
     """豆瓣网"""
 
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://www.douban.com/group/explore"
 

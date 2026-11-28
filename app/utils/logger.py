@@ -17,9 +17,9 @@ os.makedirs(log_config.dir, exist_ok=True)
 # 自定义日志格式化器，使用配置的时区
 class CustomFormatter(logging.Formatter):
     def converter(self, timestamp):
-        dt = datetime.fromtimestamp(timestamp)
+        dt = datetime.fromtimestamp(timestamp, pytz.utc)
         tz = pytz.timezone(log_config.timezone)
-        return dt.replace(tzinfo=pytz.utc).astimezone(tz)
+        return dt.astimezone(tz)
     
     def formatTime(self, record, datefmt=None):
         dt = self.converter(record.created)
@@ -60,6 +60,7 @@ daily_handler = TimedRotatingFileHandler(
     when='midnight',
     interval=1,
     backupCount=log_config.daily_backup_count,
+    utc=True,
     encoding='utf-8'
 )
 daily_handler.setLevel(getattr(logging, log_config.level))

@@ -13,7 +13,7 @@ class EastMoneyCrawler(Crawler):
     """东方财富网"""
 
     def fetch(self, date_str) -> list:
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
 
         try:
             params = {
@@ -58,6 +58,13 @@ class EastMoneyCrawler(Crawler):
                     
                     summary = news_item.get('summary', '').strip()
                     show_time = news_item.get('showTime', '').strip()
+                    try:
+                        published_at = datetime.datetime.fromisoformat(show_time.replace('Z', '+00:00'))
+                        if published_at.tzinfo is None:
+                            published_at = published_at.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                        published_at = published_at.astimezone(datetime.timezone.utc)
+                    except (ValueError, TypeError):
+                        published_at = current_time
                     code = news_item.get('code', '').strip()
                     url = f"https://finance.eastmoney.com/a/{code}" if code else "https://kuaixun.eastmoney.com/"
                     
@@ -66,7 +73,7 @@ class EastMoneyCrawler(Crawler):
                         'url': url,
                         'content': summary,
                         'source': 'eastmoney',
-                        'publish_time': show_time if show_time else current_time.strftime('%Y-%m-%d %H:%M:%S'),
+                        'publish_time': published_at.strftime('%Y-%m-%d %H:%M:%S'),
                         'score': 1000 - idx,
                         'rank': idx + 1
                     }

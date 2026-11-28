@@ -19,7 +19,7 @@ class JueJinCrawler(Crawler):
 
     def fetch(self, date_str):
         # 获取当前时间
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         url = "https://api.juejin.cn/content_api/v1/content/article_rank?category_id=1&type=hot"
         

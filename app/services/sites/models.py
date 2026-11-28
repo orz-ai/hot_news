@@ -16,5 +16,5 @@ class DailyNews(Base):
     type = Column(Integer, default=0)
     score = Column(Integer, default=0)
     times = Column(Integer, default=0)
-    create_time = Column(DateTime, default=datetime.datetime.now)
-    update_time = Column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    create_time = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None))
+    update_time = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None))

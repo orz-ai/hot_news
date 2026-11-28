@@ -20,7 +20,7 @@ crawler_config = get_crawler_config()
 CRAWLER_INTERVAL = crawler_config.interval
 CRAWLER_TIMEOUT = crawler_config.timeout
 MAX_RETRY_COUNT = crawler_config.max_retry_count
-SHANGHAI_TZ = pytz.timezone('Asia/Shanghai')
+UTC_TZ = pytz.UTC
 
 class CrawlerTimeoutError(Exception):
     """爬虫超时异常"""
@@ -165,7 +165,7 @@ def crawlers_logic():
     
     @timeout_handler
     def crawler_work():
-        now_time = datetime.now(SHANGHAI_TZ)
+        now_time = datetime.now(UTC_TZ)
         date_str = now_time.strftime("%Y-%m-%d")
         log.info(f"Starting crawler job at {now_time.strftime('%Y-%m-%d %H:%M:%S')}")
         
@@ -196,7 +196,7 @@ def crawlers_logic():
                     retry_failed.append(crawler_name)
         
         # 记录完成时间
-        end_time = datetime.now(SHANGHAI_TZ)
+        end_time = datetime.now(UTC_TZ)
         duration = (end_time - now_time).total_seconds()
         log.info(f"Crawler job finished at {end_time.strftime('%Y-%m-%d %H:%M:%S')}, "
                  f"duration: {duration:.2f}s, success: {success_count}/{len(crawler_factory)}")

@@ -18,7 +18,7 @@ class TsKrCrawler(Crawler):
         """
         获取36氪热榜数据
         """
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         url = f"https://gateway.36kr.com/api/mis/nav/home/nav/rank/hot"
         headers = {
             "Content-Type": "application/json; charset=utf-8",

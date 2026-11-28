@@ -19,7 +19,7 @@ urllib3.disable_warnings()
 class HackerNewsCrawler(Crawler):
     """hacker news"""
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
         
         try:
             # 首先尝试直接请求方式获取内容
@@ -59,7 +59,7 @@ class HackerNewsCrawler(Crawler):
             soup = BeautifulSoup(response.text, 'html.parser')
             
             result = []
-            current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            current_time = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
             
             # 获取所有新闻条目
             items = soup.select("tr.athing")
@@ -149,7 +149,7 @@ class HackerNewsCrawler(Crawler):
                 pass
             
             result = []
-            current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            current_time = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
             
             # 获取所有新闻条目
             items = driver.find_elements(By.CSS_SELECTOR, "tr.athing")

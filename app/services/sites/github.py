@@ -13,7 +13,7 @@ urllib3.disable_warnings()
 
 class GithubCrawler(Crawler):
     def fetch(self, date_str):
-        current_time = datetime.datetime.now()
+        current_time = datetime.datetime.now(datetime.timezone.utc)
 
         url = "https://api.github.com/search/repositories?q=stars:%3E1&sort=stars"
 
