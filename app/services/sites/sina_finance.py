@@ -65,8 +65,6 @@ class SinaFinanceCrawler(Crawler):
                 except Exception:
                     continue
             
-            if cache_list:
-                cache.hset(date_str, self.crawler_name(), json.dumps(cache_list, ensure_ascii=False))
             return result
         except Exception as e:
             return []

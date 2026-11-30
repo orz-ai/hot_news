@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from app.core import cache
 from app.services import crawler_factory
 from app.utils.logger import log
+from app.db.news_repository import get_platform_news
 
 router = APIRouter()
 
@@ -25,18 +26,9 @@ def get_hot_news(date: str = None, platform: str = None):
     if not date:
         date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
 
-    cacheKey = f"crawler:{platform}:{date}"
-    result = cache.get(cacheKey)
-    if result:
-        return {
-            "status": "200",
-            "data": json.loads(result),
-            "msg": "success"
-        }
-
     return {
         "status": "200",
-        "data": [],
+        "data": get_platform_news(platform, date),
         "msg": "success"
     }
 
@@ -58,16 +50,7 @@ def get_all_platforms_news(date: str = None):
     all_news = {}
     
     for platform in crawler_factory.keys():
-        cacheKey = f"crawler:{platform}:{date}"
-        result = cache.get(cacheKey)
-        if result:
-            try:
-                all_news[platform] = json.loads(result)
-            except Exception as e:
-                log.error(f"Error parsing cached data for {platform}: {e}")
-                all_news[platform] = []
-        else:
-            all_news[platform] = []
+        all_news[platform] = get_platform_news(platform, date)
     
     return {
         "status": "200",
@@ -113,16 +96,7 @@ def get_multi_platforms_news(date: str = None, platforms: str = None):
     multi_news = {}
     
     for platform in platform_list:
-        cacheKey = f"crawler:{platform}:{date}"
-        result = cache.get(cacheKey)
-        if result:
-            try:
-                multi_news[platform] = json.loads(result)
-            except Exception as e:
-                log.error(f"Error parsing cached data for {platform}: {e}")
-                multi_news[platform] = []
-        else:
-            multi_news[platform] = []
+        multi_news[platform] = get_platform_news(platform, date)
     
     return {
         "status": "200",
@@ -169,13 +143,11 @@ def search_news(keyword: str, date: str = None, platforms: str = None, limit: in
     all_news = []
     
     for platform in platform_list:
-        cacheKey = f"crawler:{platform}:{date}"
-        result = cache.get(cacheKey)
-        if not result:
+        platform_news = get_platform_news(platform, date)
+        if not platform_news:
             continue
         
         try:
-            platform_news = json.loads(result)
             if not isinstance(platform_news, list):
                 continue
             

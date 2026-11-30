@@ -27,7 +27,6 @@ class HackerNewsCrawler(Crawler):
             
             if result and len(result) > 0:
                 # 缓存数据
-                cache.hset(date_str, self.crawler_name(), json.dumps(result, ensure_ascii=False))
                 return result
                 
             # 如果请求方式失败，尝试使用浏览器模拟获取
@@ -35,7 +34,6 @@ class HackerNewsCrawler(Crawler):
             result = self._fetch_with_browser(browser_manager)
             if result and len(result) > 0:
                 # 缓存数据
-                cache.hset(date_str, self.crawler_name(), json.dumps(result, ensure_ascii=False))
                 return result
                 
         except Exception as e:

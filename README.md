@@ -16,6 +16,50 @@
 
 - **基础 URL**: `https://news.orz.ai/api/v1/dailynews`
 
+## MCP 服务
+
+支持通过 **Streamable HTTP** 连接热点新闻 MCP 服务：
+
+```text
+https://news.orz.ai/mcp
+```
+
+在支持远程 MCP 的客户端中添加该地址，例如：
+
+```json
+{
+  "mcpServers": {
+    "orz-news": {
+      "url": "https://news.orz.ai/mcp"
+    }
+  }
+}
+```
+
+配置格式以所用客户端为准。服务提供以下只读工具：
+
+| 工具 | 功能 |
+| --- | --- |
+| `list_platforms` | 列出支持的平台代码 |
+| `get_hot_news` | 获取指定平台的热榜 |
+| `search_hot_news` | 按关键词搜索热榜标题 |
+| `get_cross_platform_topics` | 获取已生成的跨平台热点分析 |
+| `get_hot_summary` | 获取已保存的 AI 热点总结 |
+
+日期默认使用 UTC。历史热榜返回指定日期最后一次成功爬取的榜单，并非全天所有上榜新闻；分析或总结尚未生成时返回暂无结果，不会因为 MCP 查询而触发爬虫或模型调用。
+
+例如，调用工具获取微博前 5 条热点：
+
+```bash
+curl -i 'https://news.orz.ai/mcp' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_hot_news","arguments":{"platform":"weibo","limit":5}}}'
+```
+
+自行部署时，MCP 与后端共用端口，反向代理需要将 `/mcp` 转发到后端并保留请求路径和 `Host`。设置 `MCP_AUTH_TOKEN` 后，客户端需要携带 `Authorization: Bearer <令牌>` 请求头；未设置时允许匿名访问。公开部署建议通过网关配置 TLS、限流和并发限制。`MCP_ALLOWED_HOSTS` 和 `MCP_ALLOWED_ORIGINS` 可配置允许的 Host 和 Origin。
+
 ## 支持平台
 
 我们目前支持以下平台的热点内容获取：

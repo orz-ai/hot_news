@@ -1,6 +1,8 @@
 import json
+import hashlib
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from functools import lru_cache
 import pytz
 import re
 import jieba
@@ -8,17 +10,28 @@ import jieba.analyse
 from typing import Dict, List, Any, Optional, Tuple
 import os
 
-from app.core import cache, db
 from app.utils.logger import log
 from app.services import crawler_factory
+from app.db.news_repository import get_platform_news
+from app.db.analysis_repository import get_result, save_result
+from app.analysis.score import numeric_score
+
+
+@lru_cache(maxsize=8192)
+def _title_words(title: str):
+    return frozenset(jieba.cut(title))
+
+
+@lru_cache(maxsize=8192)
+def _title_keywords(title: str):
+    return frozenset(jieba.analyse.extract_tags(title, topK=5))
 
 class TrendAnalyzer:
     """热点聚合分析器，用于分析各平台热点数据的共性和差异"""
     
     def __init__(self):
-        self.cache_key_prefix = "analysis:trend:"
-        self.cache_expire = 3600  # 1小时缓存
         self.utc_tz = pytz.UTC
+        self._cross_topics_cache = None
         # 定义主题分类
         self.categories = ["科技", "娱乐", "社会", "财经", "体育", "教育", "健康", "国际"]
         
@@ -56,7 +69,7 @@ class TrendAnalyzer:
             # 如果加载失败，返回一个简单的类别关键词字典
             return {category: [] for category in self.categories}
     
-    def get_analysis(self, date_str: Optional[str] = None, analysis_type: str = "main") -> Dict[str, Any]:
+    def get_analysis(self, date_str: Optional[str] = None, analysis_type: str = "main", refresh: bool = False) -> Dict[str, Any]:
         """获取指定日期的热点聚合分析
         
         Args:
@@ -68,8 +81,7 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
-        cache_key = f"{self.cache_key_prefix}{date_str}:{analysis_type}"
-        cached_analysis = cache.get_cache(cache_key)
+        cached_analysis = None if refresh else get_result(date_str, 'trend', {'type': analysis_type})
         if cached_analysis:
             log.info(f"Retrieved trend analysis from cache for {date_str}, type: {analysis_type}")
             return cached_analysis
@@ -79,7 +91,7 @@ class TrendAnalyzer:
         
         # 缓存结果
         if analysis_result:
-            cache.set_cache(cache_key, analysis_result, self.cache_expire)
+            save_result(date_str, 'trend', analysis_result, {'type': analysis_type})
         
         return analysis_result
     
@@ -87,14 +99,13 @@ class TrendAnalyzer:
         """获取所有平台的热点数据（共用方法）"""
         all_platform_data = {}
         for platform in crawler_factory.keys():
-            cache_key = f"crawler:{platform}:{date_str}"
-            platform_data = cache.get_cache(cache_key)
+            platform_data = get_platform_news(platform, date_str)
             if platform_data:
                 all_platform_data[platform] = platform_data
         
         return all_platform_data
 
-    def get_platform_comparison(self, date_str: Optional[str] = None) -> Dict[str, Any]:
+    def get_platform_comparison(self, date_str: Optional[str] = None, refresh: bool = False) -> Dict[str, Any]:
         """获取平台对比分析数据
         
         Args:
@@ -104,8 +115,7 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
-        cache_key = f"{self.cache_key_prefix}{date_str}:platform_comparison"
-        cached_analysis = cache.get_cache(cache_key)
+        cached_analysis = None if refresh else get_result(date_str, 'platform_comparison')
         if cached_analysis:
             log.info(f"Retrieved platform comparison from cache for {date_str}")
             return cached_analysis
@@ -126,7 +136,7 @@ class TrendAnalyzer:
         
         # 缓存结果
         if analysis_result:
-            cache.set_cache(cache_key, analysis_result, self.cache_expire)
+            save_result(date_str, 'platform_comparison', analysis_result)
         
         return analysis_result
     
@@ -141,15 +151,14 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
-        cache_key = f"{self.cache_key_prefix}{date_str}:cross_platform"
         
         # 如果强制刷新或者没有缓存，则重新分析
         if refresh:
             # 清除旧的缓存
-            cache.delete_cache(cache_key)
+            pass  # Keep the previous successful result until replacement succeeds.
         else:
             # 尝试从缓存获取
-            cached_analysis = cache.get_cache(cache_key)
+            cached_analysis = get_result(date_str, 'cross_platform')
             if cached_analysis:
                 log.info(f"Retrieved cross platform analysis from cache for {date_str}")
                 return cached_analysis
@@ -181,7 +190,7 @@ class TrendAnalyzer:
         
         # 缓存结果
         if analysis_result:
-            cache.set_cache(cache_key, analysis_result, self.cache_expire)
+            save_result(date_str, 'cross_platform', analysis_result)
         
         return analysis_result
     
@@ -196,15 +205,14 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
-        cache_key = f"{self.cache_key_prefix}{date_str}:advanced_analysis"
         
         # 如果强制刷新或者没有缓存，则重新分析
         if refresh:
             # 清除旧的缓存
-            cache.delete_cache(cache_key)
+            pass  # Keep the previous successful result until replacement succeeds.
         else:
             # 尝试从缓存获取
-            cached_analysis = cache.get_cache(cache_key)
+            cached_analysis = get_result(date_str, 'advanced_analysis')
             if cached_analysis:
                 log.info(f"Retrieved advanced analysis from cache for {date_str}")
                 return cached_analysis
@@ -236,7 +244,7 @@ class TrendAnalyzer:
         
         # 缓存结果
         if analysis_result:
-            cache.set_cache(cache_key, analysis_result, self.cache_expire)
+            save_result(date_str, 'advanced_analysis', analysis_result)
         
         return analysis_result
     
@@ -245,8 +253,7 @@ class TrendAnalyzer:
         # 收集所有平台的热点数据
         all_platform_data = {}
         for platform in crawler_factory.keys():
-            cache_key = f"crawler:{platform}:{date_str}"
-            platform_data = cache.get_cache(cache_key)
+            platform_data = get_platform_news(platform, date_str)
             if platform_data:
                 all_platform_data[platform] = platform_data
         
@@ -327,9 +334,8 @@ class TrendAnalyzer:
             
             # 安全地计算平均分数
             try:
-                scores = [item.get("score", 0) for item in valid_items]
-                # 确保所有分数都是数字
-                scores = [s for s in scores if isinstance(s, (int, float))]
+                scores = [numeric_score(item.get("score")) for item in valid_items]
+                scores = [score for score in scores if score is not None]
                 avg_score = sum(scores) / max(len(scores), 1) if scores else 0
             except Exception as e:
                 log.error(f"Error calculating average score for {platform}: {e}")
@@ -976,8 +982,8 @@ class TrendAnalyzer:
         for platform, items in all_data.items():
             for item in items:
                 title = item.get("title", "")
-                score = item.get("score", 0)
-                if title and score > 0:
+                score = numeric_score(item.get("score"))
+                if title and score is not None and score > 0:
                     all_topics.append({
                         "title": title,
                         "score": score,
@@ -1160,99 +1166,108 @@ class TrendAnalyzer:
         return stats
     
     def _find_cross_platform_topics(self, all_data: Dict[str, List]) -> List[Dict[str, Any]]:
-        """查找跨平台热点话题"""
-        # 简化实现：查找标题相似的内容
-        platform_titles = defaultdict(list)
-        
-        # 收集各平台标题
-        for platform, items in all_data.items():
-            for item in items:
+        """按数据快照复用匹配结果，输入变化时重新计算。"""
+        payload = json.dumps(all_data, sort_keys=True, ensure_ascii=False, default=str, separators=(',', ':'))
+        fingerprint = hashlib.sha256(payload.encode('utf-8')).digest()
+        if self._cross_topics_cache and self._cross_topics_cache[0] == fingerprint:
+            return self._cross_topics_cache[1]
+        result = self._compute_cross_platform_topics(all_data)
+        self._cross_topics_cache = (fingerprint, result)
+        return result
+
+    def _compute_cross_platform_topics(self, all_data: Dict[str, List]) -> List[Dict[str, Any]]:
+        """按相似度优先分组，同组标题必须两两匹配且来自不同平台。"""
+        entries = []
+        for platform in sorted(all_data):
+            for position, item in enumerate(all_data[platform], 1):
+                if not isinstance(item, dict):
+                    continue
                 title = item.get("title", "")
-                if title:
-                    platform_titles[platform].append({
+                if isinstance(title, str) and title.strip():
+                    score = numeric_score(item.get('score')) or 0.0
+                    try:
+                        rank = int(str(item.get('rank') or position).lstrip('#'))
+                        if rank < 1:
+                            rank = position
+                    except (TypeError, ValueError, OverflowError):
+                        rank = position
+                    entries.append({
+                        "platform": platform,
                         "title": title,
                         "url": item.get("url", ""),
-                        "score": item.get("score", 0)
+                        "score": score,
+                        "rank": rank,
                     })
-        
-        # 查找相似标题（简化实现）
-        cross_platform_topics = []
-        processed_titles = set()
-        
-        for platform1, titles1 in platform_titles.items():
-            for item1 in titles1:
-                title1 = item1["title"]
-                
-                # 跳过已处理的标题
-                if title1 in processed_titles:
+        entries.sort(key=lambda item: (item['platform'], item['rank'], item['title'], str(item['url'])))
+        inverted = defaultdict(set)
+        similarities = {}
+        edges = []
+        for index, entry in enumerate(entries):
+            title = entry['title']
+            keys = {('word', word) for word in _title_words(title)}
+            keys.update(('bigram', title[i:i + 2]) for i in range(len(title) - 1))
+            keys.add(('exact', title))
+            candidates = set()
+            for key in keys:
+                candidates.update(inverted[key])
+            for candidate_index in sorted(candidates):
+                candidate = entries[candidate_index]
+                if candidate['platform'] == entry['platform']:
                     continue
-                
-                related_items = []
-                platforms_found = set()
-                matched_titles = []  # 记录匹配的标题，用于调试
-                
-                # 查找其他平台中的相似标题
-                for platform2, titles2 in platform_titles.items():
-                    if platform1 == platform2:
-                        related_items.append({
-                            "platform": platform1,
-                            "title": title1,
-                            "url": item1["url"],
-                            "score": item1["score"]
-                        })
-                        platforms_found.add(platform1)
-                        continue
-                    
-                    # 该平台是否找到匹配
-                    platform_matched = False
-                    
-                    for item2 in titles2:
-                        title2 = item2["title"]
-                        # 使用jieba计算相似度，提高相似度阈值
-                        similarity = self._calculate_title_similarity(title1, title2)
-                        
-                        # 提高相似度阈值，减少误判
-                        if similarity > 0.25:  # 提高相似度阈值，确保更准确的匹配
-                            related_items.append({
-                                "platform": platform2,
-                                "title": title2,
-                                "url": item2["url"],
-                                "score": item2["score"],
-                                "similarity": round(similarity, 2)  # 记录相似度
-                            })
-                            platforms_found.add(platform2)
-                            processed_titles.add(title2)
-                            platform_matched = True
-                            matched_titles.append(f"{platform2}: {title2} (相似度: {round(similarity, 2)})")
-                            break  # 每个平台只取最相似的一个标题
-                    
-                    # 如果该平台没有找到匹配，记录一下
-                    if not platform_matched and len(platforms_found) > 1:
-                        matched_titles.append(f"{platform2}: 未找到匹配")
-                
-                # 如果在多个平台上找到，则认为是跨平台话题
-                if len(platforms_found) > 1:  # 至少在2个平台上出现
-                    # 计算总热度值
-                    total_heat = sum(item.get("score", 0) for item in related_items)
-                    
-                    # 记录匹配情况
-                    if len(platforms_found) >= 3:  # 对于3个及以上平台的匹配，记录详细信息
-                        log.info(f"跨平台热点: {title1}")
-                        for match in matched_titles:
-                            log.info(f"  - {match}")
-                    
-                    cross_platform_topics.append({
-                        "title": title1,
-                        "platforms_count": len(platforms_found),
-                        "platforms": list(platforms_found),
-                        "heat": round(total_heat, 1),
-                        "related_items": related_items  # 保存相关项目，便于前端展示
-                    })
-                    processed_titles.add(title1)
-        
-        # 按出现平台数量排序，然后按热度排序
-        cross_platform_topics.sort(key=lambda x: (x["platforms_count"], x["heat"]), reverse=True)
-        return cross_platform_topics[:20]  # 返回前20个跨平台话题
+                similarity = self._calculate_title_similarity(title, candidate['title'])
+                similarities[(candidate_index, index)] = similarity
+                if similarity > 0.25:
+                    edges.append((similarity, candidate_index, index))
+            for key in keys:
+                inverted[key].add(index)
+
+        # Strongest edges first. Complete-link checks prevent A~B~C chains
+        # from merging A and C when they do not match each other.
+        groups = {i: {i} for i in range(len(entries))}
+        owners = list(range(len(entries)))
+        for similarity, left, right in sorted(edges, key=lambda edge: (-edge[0], edge[1], edge[2])):
+            left_group, right_group = owners[left], owners[right]
+            if left_group == right_group:
+                continue
+            left_items, right_items = groups[left_group], groups[right_group]
+            if {entries[i]['platform'] for i in left_items} & {entries[i]['platform'] for i in right_items}:
+                continue
+            if any(similarities.get((min(a, b), max(a, b)), 0.0) <= 0.25 for a in left_items for b in right_items):
+                continue
+            merged = left_items | right_items
+            groups[left_group] = merged
+            del groups[right_group]
+            for i in merged:
+                owners[i] = left_group
+
+        cross_platform_topics = []
+        for indexes in groups.values():
+            if len(indexes) < 2:
+                continue
+            # Pick the strongest-ranked item as the display title. Ties are
+            # deterministic and independent of platform input ordering.
+            ordered = sorted(indexes, key=lambda i: (entries[i]['rank'], entries[i]['platform'], entries[i]['title'], str(entries[i]['url'])))
+            anchor_index = ordered[0]
+            anchor = entries[anchor_index]
+            related_items = []
+            for index in ordered:
+                item = dict(entries[index])
+                if index != anchor_index:
+                    item['similarity'] = round(similarities[(min(index, anchor_index), max(index, anchor_index))], 2)
+                related_items.append(item)
+            # Ranks are comparable within a platform, unlike raw heat scores.
+            # A platform contributes 100 / rank, bounded by 100 per platform.
+            normalized_heat = sum(100.0 / entries[i]['rank'] for i in ordered)
+            cross_platform_topics.append({
+                'title': anchor['title'],
+                'platforms_count': len(related_items),
+                'platforms': [item['platform'] for item in related_items],
+                'heat': round(normalized_heat, 1),
+                'heat_method': 'rank_index_v1',
+                'related_items': related_items,
+            })
+        cross_platform_topics.sort(key=lambda x: (-x['platforms_count'], -x['heat'], x['title'], tuple(x['platforms'])))
+        return cross_platform_topics[:20]
     
     def _calculate_title_similarity(self, title1: str, title2: str) -> float:
         """计算两个标题的相似度"""
@@ -1272,8 +1287,8 @@ class TrendAnalyzer:
             return 0.8
         
         # 使用jieba分词
-        words1 = set(jieba.cut(title1))
-        words2 = set(jieba.cut(title2))
+        words1 = _title_words(title1)
+        words2 = _title_words(title2)
         
         # 计算Jaccard相似度
         if not words1 or not words2:
@@ -1289,8 +1304,8 @@ class TrendAnalyzer:
         jaccard_sim = intersection / union
         
         # 提取关键词，并计算关键词相似度
-        keywords1 = set(jieba.analyse.extract_tags(title1, topK=5))
-        keywords2 = set(jieba.analyse.extract_tags(title2, topK=5))
+        keywords1 = _title_keywords(title1)
+        keywords2 = _title_keywords(title2)
         
         if keywords1 and keywords2:
             keyword_intersection = len(keywords1.intersection(keywords2))
@@ -1314,7 +1329,7 @@ class TrendAnalyzer:
         
         for platform, items in all_data.items():
             # 取每个平台分数最高的3个话题
-            top_items = sorted(items, key=lambda x: x.get("score", 0), reverse=True)[:3]
+            top_items = sorted(items, key=lambda x: numeric_score(x.get("score")) or 0.0, reverse=True)[:3]
             
             platform_unique[platform] = [
                 {
@@ -1478,7 +1493,7 @@ class TrendAnalyzer:
         
         return result
     
-    def get_keyword_cloud(self, date_str: Optional[str] = None, refresh: bool = False, keyword_count: int = 200) -> Dict[str, Any]:
+    def get_keyword_cloud(self, date_str: Optional[str] = None, refresh: bool = False, keyword_count: int = 200, platforms: Optional[List[str]] = None) -> Dict[str, Any]:
         """获取关键词云图数据
         
         Args:
@@ -1490,21 +1505,22 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
-        cache_key = f"analysis:keyword_cloud:{date_str}"
         
         # 如果强制刷新或者没有缓存，则重新分析
         if refresh:
             # 清除旧的缓存
-            cache.delete_cache(cache_key)
+            pass  # Keep the previous successful result until replacement succeeds.
         else:
             # 尝试从缓存获取
-            cached_data = cache.get_cache(cache_key)
+            cached_data = get_result(date_str, 'keyword_cloud', {'keyword_count': keyword_count, 'platforms': sorted(set(platforms or []))})
             if cached_data:
                 log.info(f"Retrieved keyword cloud from cache for {date_str}")
                 return cached_data
         
         # 收集所有平台的热点数据
         all_platform_data = self._get_platform_data(date_str)
+        if platforms:
+            all_platform_data = {k: v for k, v in all_platform_data.items() if k in platforms}
         
         if not all_platform_data:
             log.warning(f"No data available for keyword cloud on {date_str}")
@@ -1527,7 +1543,7 @@ class TrendAnalyzer:
         }
         
         # 缓存结果
-        cache.set_cache(cache_key, result, self.cache_expire)
+        save_result(date_str, 'keyword_cloud', result, {'keyword_count': keyword_count, 'platforms': sorted(set(platforms or []))})
         
         return result
         
@@ -1543,15 +1559,14 @@ class TrendAnalyzer:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 缓存处理
-        cache_key = f"analysis:data_visualization:{date_str}"
         
         # 如果强制刷新或者没有缓存，则重新分析
         if refresh:
             # 清除旧的缓存
-            cache.delete_cache(cache_key)
+            pass  # Keep the previous successful result until replacement succeeds.
         else:
             # 尝试从缓存获取
-            cached_data = cache.get_cache(cache_key)
+            cached_data = get_result(date_str, 'data_visualization', {'platforms': sorted(set(platforms or []))})
             if cached_data:
                 log.info(f"Retrieved data visualization from cache for {date_str}")
                 return cached_data
@@ -1585,7 +1600,7 @@ class TrendAnalyzer:
         }
         
         # 缓存结果
-        cache.set_cache(cache_key, result, self.cache_expire)
+        save_result(date_str, 'data_visualization', result, {'platforms': sorted(set(platforms or []))})
         
         return result
 
@@ -1606,15 +1621,14 @@ class TrendAnalyzer:
             time_range = "24h"  # 默认使用24小时
         
         # 缓存处理
-        cache_key = f"analysis:trend_forecast:{date_str}:{time_range}"
         
         # 如果强制刷新或者没有缓存，则重新分析
         if refresh:
             # 清除旧的缓存
-            cache.delete_cache(cache_key)
+            pass  # Keep the previous successful result until replacement succeeds.
         else:
             # 尝试从缓存获取
-            cached_data = cache.get_cache(cache_key)
+            cached_data = get_result(date_str, 'trend_forecast', {'time_range': time_range})
             if cached_data:
                 log.info(f"Retrieved trend forecast from cache for {date_str}, time_range: {time_range}")
                 return cached_data
@@ -1644,7 +1658,7 @@ class TrendAnalyzer:
         }
         
         # 缓存结果
-        cache.set_cache(cache_key, result, self.cache_expire)
+        save_result(date_str, 'trend_forecast', result, {'time_range': time_range})
         
         return result
     

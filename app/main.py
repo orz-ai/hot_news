@@ -1,6 +1,7 @@
 # app/main.py
 import threading
 import time
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
@@ -11,8 +12,10 @@ import app.services.crawler as crawler
 from app.api.v1 import daily_news, web_tools, analysis, llm
 from app.utils.logger import log
 from app.core import db, cache
+from app.db.news_repository import init_schema
 from app.core.config import get_app_config, get_config
 from app.services.browser_manager import BrowserManager
+from app.mcp_server import mcp, mcp_app
 
 # 获取应用配置
 app_config = get_app_config()
@@ -22,9 +25,11 @@ app_config = get_app_config()
 async def lifespan(app: FastAPI):
     # 启动时执行
     log.info("Application startup")
+    if not os.environ.get('MCP_AUTH_TOKEN'):
+        log.warning('MCP_AUTH_TOKEN is not set; the MCP endpoint has no authentication')
     
     # 初始化数据库连接
-    db.init_db()
+    init_schema()
     
     # 初始化缓存
     cache.init_cache()
@@ -32,23 +37,18 @@ async def lifespan(app: FastAPI):
     # 异步启动爬虫，避免阻塞应用启动
     threading.Thread(target=crawler.crawlers_logic, daemon=True).start()
     
-    yield
-    
-    # 关闭时执行
-    log.info("Application shutdown")
-    
-    # 关闭浏览器管理器
     try:
-        BrowserManager().shutdown()
-        log.info("Browser manager shutdown")
-    except Exception as e:
-        log.error(f"Error shutting down browser manager: {e}")
-    
-    # 关闭数据库连接
-    db.close_db()
-    
-    # 关闭缓存连接
-    cache.close_cache()
+        async with mcp.session_manager.run():
+            yield
+    finally:
+        log.info("Application shutdown")
+        try:
+            BrowserManager().shutdown()
+            log.info("Browser manager shutdown")
+        except Exception as e:
+            log.error(f"Error shutting down browser manager: {e}")
+        db.close_db()
+        cache.close_cache()
 
 # 创建应用实例
 app = FastAPI(
@@ -89,6 +89,9 @@ app.include_router(llm.router, prefix="/api/v1/llm", tags=["LLM"])
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "healthy", "version": app_config.version}
+
+# Keep this after the application's own routes: the mounted MCP app serves /mcp.
+app.mount("/", mcp_app)
 
 # 如果直接运行此文件
 if __name__ == "__main__":

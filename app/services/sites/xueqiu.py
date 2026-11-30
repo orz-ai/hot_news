@@ -144,7 +144,6 @@ class XueqiuCrawler(Crawler):
                     print(f"解析雪球新闻项失败: {e}")
                     continue
 
-            cache.hset(date_str, self.crawler_name(), json.dumps(cache_list, ensure_ascii=False))
             return result
             
         except Exception as e:

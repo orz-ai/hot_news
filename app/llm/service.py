@@ -3,9 +3,9 @@ from typing import Any, Dict, List, Optional
 
 import pytz
 
-from app.core import cache
 from app.core.config import LLMConfig, get_llm_config
-from app.db.redis import get_redis_client
+from app.db.news_repository import get_platform_news
+from app.db.analysis_repository import get_result, save_result, latest_result, result_lock
 from app.llm.client import OpenAICompatibleClient
 from app.llm.prompts import build_hot_summary_messages
 from app.llm.schemas import HotNewsItem, HotSummaryResult
@@ -19,11 +19,14 @@ class HotSummaryService:
     def __init__(self, llm_config: Optional[LLMConfig] = None):
         self.llm_config = llm_config or get_llm_config()
         self.client = OpenAICompatibleClient(self.llm_config)
-        self.cache_key_prefix = "llm:hot_summary:"
-        self.latest_cache_key = "llm:hot_summary:latest"
 
     def get_summary(self, date_str: Optional[str] = None, refresh: bool = False) -> Dict[str, Any]:
         date_str = date_str or self._get_today_str()
+
+        if not refresh:
+            cached_data = get_result(date_str, 'llm_hot_summary')
+            if cached_data:
+                return cached_data
 
         if not self.llm_config.enabled:
             return {
@@ -32,16 +35,17 @@ class HotSummaryService:
                 "date": date_str,
             }
 
-        cache_key = self._build_date_cache_key(date_str)
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved LLM hot summary from cache for {date_str}")
-                return cached_data
-
-        return self.generate_summary(date_str)
+        with result_lock('', 'llm_generation'):
+            if not refresh:
+                saved = get_result(date_str, 'llm_hot_summary')
+                if saved:
+                    return saved
+            return self._generate_summary(date_str)
 
     def get_latest_summary(self) -> Dict[str, Any]:
+        latest_summary = latest_result('llm_hot_summary')
+        if latest_summary:
+            return latest_summary
         if not self.llm_config.enabled:
             return {
                 "status": "disabled",
@@ -49,14 +53,15 @@ class HotSummaryService:
                 "date": self._get_today_str(),
             }
 
-        latest_summary = cache.get_cache(self.latest_cache_key)
-        if latest_summary:
-            return latest_summary
-
         return self.get_summary()
 
     def generate_summary(self, date_str: Optional[str] = None) -> Dict[str, Any]:
         date_str = date_str or self._get_today_str()
+
+        with result_lock('', 'llm_generation'):
+            return self._generate_summary(date_str)
+
+    def _generate_summary(self, date_str: str) -> Dict[str, Any]:
 
         if not self.client.is_configured():
             return {
@@ -101,27 +106,14 @@ class HotSummaryService:
         return result
 
     def _load_news_items(self, date_str: str) -> List[HotNewsItem]:
-        redis_client = get_redis_client()
-        keys = redis_client.keys(f"crawler:*:{date_str}")
-        if not keys:
-            return []
-
-        normalized_keys = []
-        for key in keys:
-            if isinstance(key, bytes):
-                normalized_keys.append(key.decode("utf-8"))
-            else:
-                normalized_keys.append(key)
-
+        from app.services import crawler_factory
         selected_platforms = set(self.llm_config.summary_platforms or [])
 
         collected_items: List[HotNewsItem] = []
-        for key in sorted(normalized_keys):
-            parts = key.split(":")
-            platform = parts[1] if len(parts) >= 3 else "unknown"
+        for platform in sorted(crawler_factory):
             if selected_platforms and platform not in selected_platforms:
                 continue
-            platform_news = cache.get_cache(key) or []
+            platform_news = get_platform_news(platform, date_str)
             platform_count = 0
             for news in platform_news:
                 if platform_count >= self.llm_config.summary_platform_news_limit:
@@ -142,26 +134,7 @@ class HotSummaryService:
         return [item for item in collected_items if item.title]
 
     def _get_previous_summary(self, date_str: str) -> Optional[Dict[str, Any]]:
-        latest_summary = cache.get_cache(self.latest_cache_key)
-        if latest_summary and latest_summary.get("summary"):
-            return latest_summary
-
-        redis_client = get_redis_client()
-        keys = redis_client.keys(f"{self.cache_key_prefix}*")
-        date_candidates = []
-        for key in keys:
-            normalized_key = key.decode("utf-8") if isinstance(key, bytes) else key
-            if normalized_key == self.latest_cache_key:
-                continue
-            date_value = normalized_key.replace(self.cache_key_prefix, "", 1)
-            if date_value and date_value < date_str:
-                date_candidates.append(date_value)
-
-        if not date_candidates:
-            return None
-
-        previous_date = sorted(date_candidates)[-1]
-        return cache.get_cache(self._build_date_cache_key(previous_date))
+        return latest_result('llm_hot_summary', through_date=date_str)
 
     @staticmethod
     def is_due(llm_config: Optional[LLMConfig] = None) -> bool:
@@ -170,7 +143,7 @@ class HotSummaryService:
         if interval <= 0:
             return True
 
-        latest_summary = cache.get_cache("llm:hot_summary:latest")
+        latest_summary = latest_result('llm_hot_summary')
         generated_at = (latest_summary or {}).get("generated_at")
         if not generated_at:
             return True
@@ -189,13 +162,14 @@ class HotSummaryService:
     def should_generate_summary(self) -> bool:
         return self.is_due(self.llm_config)
 
-    def _save_summary(self, date_str: str, result: Dict[str, Any]) -> None:
-        expire = self.llm_config.summary_expire
-        cache.set_cache(self._build_date_cache_key(date_str), result, expire)
-        cache.set_cache(self.latest_cache_key, result, expire)
+    def generate_if_due(self, date_str: str) -> Optional[Dict[str, Any]]:
+        with result_lock('', 'llm_generation'):
+            if not self.llm_config.enabled or not self.is_due(self.llm_config):
+                return None
+            return self._generate_summary(date_str)
 
-    def _build_date_cache_key(self, date_str: str) -> str:
-        return f"{self.cache_key_prefix}{date_str}"
+    def _save_summary(self, date_str: str, result: Dict[str, Any]) -> None:
+        save_result(date_str, 'llm_hot_summary', result)
 
     def _get_today_str(self) -> str:
         return datetime.now(UTC_TZ).strftime("%Y-%m-%d")
