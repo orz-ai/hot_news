@@ -5,27 +5,26 @@ from datetime import datetime, timedelta
 import pytz
 from typing import Dict, List, Any, Optional, Tuple
 
-from app.core import cache, db
 from app.utils.logger import log
 from app.services import crawler_factory
+from app.db.news_repository import get_platform_news
+from app.db.analysis_repository import get_result, save_result
+from app.analysis.score import numeric_score
 
 class TrendPredictor:
     """热点趋势预测器，用于预测热点话题的发展趋势"""
     
     def __init__(self):
-        self.cache_key_prefix = "analysis:prediction:"
-        self.cache_expire = 3600  # 1小时缓存
         self.utc_tz = pytz.UTC
         self.history_days = 7  # 使用过去7天的数据进行预测
     
-    def get_prediction(self, date_str: Optional[str] = None) -> Dict[str, Any]:
+    def get_prediction(self, date_str: Optional[str] = None, refresh: bool = False) -> Dict[str, Any]:
         """获取指定日期的热点趋势预测"""
         if not date_str:
             date_str = datetime.now(self.utc_tz).strftime("%Y-%m-%d")
         
         # 尝试从缓存获取
-        cache_key = f"{self.cache_key_prefix}{date_str}"
-        cached_prediction = cache.get_cache(cache_key)
+        cached_prediction = None if refresh else get_result(date_str, 'prediction')
         if cached_prediction:
             log.info(f"Retrieved trend prediction from cache for {date_str}")
             return cached_prediction
@@ -35,7 +34,7 @@ class TrendPredictor:
         
         # 缓存结果
         if prediction_result:
-            cache.set_cache(cache_key, prediction_result, self.cache_expire)
+            save_result(date_str, 'prediction', prediction_result)
         
         return prediction_result
     
@@ -81,8 +80,7 @@ class TrendPredictor:
             
             daily_data = {}
             for platform in crawler_factory.keys():
-                cache_key = f"crawler:{platform}:{date_str}"
-                platform_data = cache.get_cache(cache_key)
+                platform_data = get_platform_news(platform, date_str)
                 if platform_data:
                     daily_data[platform] = platform_data
             
@@ -292,7 +290,7 @@ class TrendPredictor:
                     
                     # 记录话题在当天的排名和平台
                     rank = items.index(item) + 1 if hasattr(items, "index") else 0
-                    score = item.get("score", 0)
+                    score = numeric_score(item.get("score")) or 0.0
                     
                     topic_trends[title].append({
                         "date": date_str,

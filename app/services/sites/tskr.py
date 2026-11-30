@@ -72,7 +72,6 @@ class TsKrCrawler(Crawler):
                 result.append(news)
                 cache_list.append(news)
             
-            cache.hset(date_str, self.crawler_name(), json.dumps(cache_list, ensure_ascii=False))
             return result
             
         except Exception as e:

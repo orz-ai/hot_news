@@ -13,7 +13,7 @@ UTC_TZ = pytz.UTC
 
 
 @router.get("/hot-summary")
-async def get_hot_summary(date: Optional[str] = None, refresh: bool = False):
+def get_hot_summary(date: Optional[str] = None, refresh: bool = False):
     """
     获取 LLM 生成的热点总结
 
@@ -36,7 +36,7 @@ async def get_hot_summary(date: Optional[str] = None, refresh: bool = False):
 
 
 @router.get("/hot-summary/latest")
-async def get_latest_hot_summary():
+def get_latest_hot_summary():
     """
     获取最新一版 LLM 热点总结
     """

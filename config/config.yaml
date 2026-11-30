@@ -79,7 +79,7 @@ llm:
   timeout: 60
   temperature: 0.3
   max_tokens: 1200
-  summary_expire: 0
+  summary_expire: 2592000 # Legacy setting; persistent results use a one-hour Redis cache.
   summary_interval: 43200
   summary_platforms: []
   summary_platform_news_limit: 10

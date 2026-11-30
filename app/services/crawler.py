@@ -12,6 +12,7 @@ from app.utils.logger import log
 from app.core import db, cache
 from app.core.config import get_crawler_config
 from app.utils.notification import notification_manager
+from app.db.news_repository import save_run, record_failure
 
 # 获取爬虫配置
 crawler_config = get_crawler_config()
@@ -62,18 +63,26 @@ def timeout_handler(func: Callable, timeout: int = CRAWLER_TIMEOUT) -> Callable:
 
 def safe_fetch(crawler_name: str, crawler, date_str: str, is_retry: bool = False) -> List[Dict[str, Any]]:
     """安全地执行爬虫抓取，处理异常并返回结果"""
+    persisting = False
     try:
         news_list = crawler.fetch(date_str)
         if news_list and len(news_list) > 0:
-            cache_key = f"crawler:{crawler_name}:{date_str}"
-            cache.set_cache(key=cache_key, value=news_list, expire=0)
+            persisting = True
+            save_run(crawler_name, date_str, news_list)
             
             log.info(f"{crawler_name} fetch success, {len(news_list)} news fetched")
             return news_list
         else:
+            persisting = True
+            record_failure(crawler_name, date_str, 'Crawler returned no usable items')
             log.info(f"{'Second time ' if is_retry else ''}crawler {crawler_name} failed. 0 news fetched")
             return []
     except Exception as e:
+        if not persisting:
+            try:
+                record_failure(crawler_name, date_str, e)
+            except Exception:
+                log.exception('Failed to record crawler failure')
         error_msg = traceback.format_exc()
         log.error(f"{'Second time ' if is_retry else ''}crawler {crawler_name} error: {error_msg}")
         
@@ -98,48 +107,53 @@ def run_data_analysis(date_str: str):
         from app.analysis.trend_analyzer import TrendAnalyzer
         from app.analysis.predictor import TrendPredictor
         from app.llm import HotSummaryService
+        from app.analysis.background import run_exclusive
         
         # 创建分析器实例
         analyzer = TrendAnalyzer()
         predictor = TrendPredictor()
+
+        def run_step(kind, params, task):
+            try:
+                run_exclusive(date_str, kind, params, task)
+            except Exception:
+                log.exception('Analysis failed: %s for %s', kind, date_str)
         
         # 1. 生成关键词云图数据并缓存
         log.info("Generating keyword cloud data...")
-        analyzer.get_keyword_cloud(date_str, refresh=True)
+        run_step('keyword_cloud', {'keyword_count': 200, 'platforms': []}, lambda: analyzer.get_keyword_cloud(date_str, refresh=True))
         
         # 2. 生成热点聚合分析数据并缓存
         log.info("Generating trend analysis data...")
-        analyzer.get_analysis(date_str, analysis_type="main")
+        run_step('trend', {'type': 'main'}, lambda: analyzer.get_analysis(date_str, analysis_type="main", refresh=True))
         
         # 3. 生成跨平台热点分析数据并缓存
         log.info("Generating cross-platform analysis data...")
-        analyzer.get_cross_platform_analysis(date_str, refresh=True)
+        run_step('cross_platform', {}, lambda: analyzer.get_cross_platform_analysis(date_str, refresh=True))
         
         # 4. 生成热点趋势预测数据并缓存
         log.info("Generating trend prediction data...")
-        predictor.get_prediction(date_str)
+        run_step('prediction', {}, lambda: predictor.get_prediction(date_str, refresh=True))
         
         # 5. 生成平台对比分析数据并缓存
         log.info("Generating platform comparison data...")
-        analyzer.get_platform_comparison(date_str)
+        run_step('platform_comparison', {}, lambda: analyzer.get_platform_comparison(date_str, refresh=True))
         
         # 6. 生成高级分析数据并缓存
         log.info("Generating advanced analysis data...")
-        analyzer.get_advanced_analysis(date_str, refresh=True)
+        run_step('advanced_analysis', {}, lambda: analyzer.get_advanced_analysis(date_str, refresh=True))
         
         # 7. 生成数据可视化分析数据并缓存
         log.info("Generating data visualization analysis...")
-        analyzer.get_data_visualization(date_str, refresh=True)
+        run_step('data_visualization', {'platforms': []}, lambda: analyzer.get_data_visualization(date_str, refresh=True))
         
         # 8. 生成趋势预测分析数据并缓存
         log.info("Generating trend forecast data...")
-        analyzer.get_trend_forecast(date_str, refresh=True)
+        for time_range in ('24h', '7d', '30d'):
+            run_step('trend_forecast', {'time_range': time_range}, lambda time_range=time_range: analyzer.get_trend_forecast(date_str, refresh=True, time_range=time_range))
 
         # 9. 生成 LLM 热点总结并缓存
-        if HotSummaryService.is_due():
-            log.info("Generating LLM hot summary...")
-            HotSummaryService().generate_summary(date_str)
-        else:
+        if HotSummaryService().generate_if_due(date_str) is None:
             log.info("Skipped LLM hot summary, not due yet")
         
         log.info(f"All data analysis completed for date {date_str}")

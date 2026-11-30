@@ -1,314 +1,115 @@
-from fastapi import APIRouter, Query
+"""Read persisted analyses. Explicit refreshes are scheduled in the background."""
+from datetime import date as Date, datetime, timezone
 from typing import Optional
-from datetime import datetime
 
-import pytz
+from fastapi import APIRouter, HTTPException, Query
 
-from app.analysis.trend_analyzer import TrendAnalyzer
-from app.analysis.predictor import TrendPredictor
+from app.analysis.background import submit_refresh
+from app.db.analysis_repository import get_result
 from app.utils.logger import log
-from app.core import cache
 
 router = APIRouter()
 
-@router.get("/trend")
-async def get_trend_analysis(date: Optional[str] = None, type: str = "main"):
-    """
-    获取热点聚合分析
-    
-    分析各平台热点数据的共性和差异，提取共同关键词、跨平台热点话题等
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **type**: 分析类型，可选值为 main(主题分析), platform(平台对比), cross(跨平台热点), advanced(高级分析)，默认为main
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:trend:{date}:{type}"
-        cached_data = cache.get_cache(cache_key)
-        
-        if cached_data:
-            log.info(f"Retrieved trend analysis from cache for {date}, type: {type}")
-            return cached_data
-        
-        # 如果缓存中没有，则生成新的分析数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_analysis(date, type)
-        return result
-    except Exception as e:
-        log.error(f"Error in trend analysis: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
 
-@router.get("/platform-comparison")
-async def get_platform_comparison(date: Optional[str] = None):
-    """
-    获取平台对比分析
-    
-    分析各平台热点数据的特点、热度排行、更新频率等，比较不同平台间的异同
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    """
+def _date(value: Optional[str]) -> str:
+    if value is None:
+        return datetime.now(timezone.utc).date().isoformat()
     try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:trend:{date}:platform_comparison"
-        cached_data = cache.get_cache(cache_key)
-        
-        if cached_data:
-            log.info(f"Retrieved platform comparison from cache for {date}")
-            return cached_data
-        
-        # 如果缓存中没有，则生成新的分析数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_platform_comparison(date)
-        return result
-    except Exception as e:
-        log.error(f"Error in platform comparison: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
+        parsed = Date.fromisoformat(value)
+        if parsed.isoformat() != value:
+            raise ValueError
+        return value
+    except ValueError:
+        raise HTTPException(status_code=400, detail='date 必须为 YYYY-MM-DD') from None
 
-@router.get("/cross-platform")
-async def get_cross_platform_analysis(date: Optional[str] = None, refresh: bool = False):
-    """
-    获取跨平台热点分析
-    
-    分析在多个平台上出现的热点话题，以及热点的传播路径
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **refresh**: 可选，是否强制刷新缓存，默认为False
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:trend:{date}:cross_platform"
-        
-        # 如果不是强制刷新，尝试从缓存获取
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved cross platform analysis from cache for {date}")
-                return cached_data
-        
-        # 如果缓存中没有或需要刷新，则生成新的分析数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_cross_platform_analysis(date, refresh)
-        return result
-    except Exception as e:
-        log.error(f"Error in cross platform analysis: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
 
-@router.get("/advanced")
-async def get_advanced_analysis(date: Optional[str] = None, refresh: bool = False):
-    """
-    获取高级分析
-    
-    提供更深入的热点分析，包括关键词云图、情感分析、热点演变趋势等
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **refresh**: 可选，是否强制刷新缓存，默认为False
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:trend:{date}:advanced_analysis"
-        
-        # 如果不是强制刷新，尝试从缓存获取
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved advanced analysis from cache for {date}")
-                return cached_data
-        
-        # 如果缓存中没有或需要刷新，则生成新的分析数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_advanced_analysis(date, refresh)
-        return result
-    except Exception as e:
-        log.error(f"Error in advanced analysis: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
+def _execute(date, kind, params):
+    # Imports and all calculations are deliberately confined to background workers.
+    from app.analysis.predictor import TrendPredictor
+    from app.analysis.trend_analyzer import TrendAnalyzer
+    if kind == 'prediction':
+        return TrendPredictor().get_prediction(date, refresh=True)
+    analyzer = TrendAnalyzer()
+    if kind == 'trend':
+        return analyzer.get_analysis(date, analysis_type=params['type'], refresh=True)
+    if kind == 'platform_comparison':
+        return analyzer.get_platform_comparison(date, refresh=True)
+    if kind == 'cross_platform':
+        return analyzer.get_cross_platform_analysis(date, refresh=True)
+    if kind == 'advanced_analysis':
+        return analyzer.get_advanced_analysis(date, refresh=True)
+    if kind == 'keyword_cloud':
+        return analyzer.get_keyword_cloud(date, refresh=True, keyword_count=params['keyword_count'], platforms=params['platforms'])
+    if kind == 'data_visualization':
+        return analyzer.get_data_visualization(date, refresh=True, platforms=params['platforms'])
+    if kind == 'trend_forecast':
+        return analyzer.get_trend_forecast(date, refresh=True, time_range=params['time_range'])
+    raise ValueError('unsupported analysis type')
 
-@router.get("/prediction")
-async def get_trend_prediction(date: Optional[str] = None):
-    """
-    获取热点趋势预测
-    
-    基于历史数据预测热点话题的发展趋势，包括上升趋势、下降趋势、持续热门话题等
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:prediction:{date}"
-        cached_data = cache.get_cache(cache_key)
-        
-        if cached_data:
-            log.info(f"Retrieved trend prediction from cache for {date}")
-            return cached_data
-        
-        # 如果缓存中没有，则生成新的预测数据
-        predictor = TrendPredictor()
-        result = predictor.get_prediction(date)
-        return result
-    except Exception as e:
-        log.error(f"Error in trend prediction: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
 
-@router.get("/keyword-cloud")
-async def get_keyword_cloud(date: Optional[str] = None, refresh: bool = False, platforms: Optional[str] = None, category: Optional[str] = None, keyword_count: int = 200):
-    """
-    获取关键词云图数据
-    
-    提取热点数据中的关键词，按不同类别（科技、娱乐、社会等）进行分类，用于生成词云
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **refresh**: 可选，是否强制刷新缓存，默认为False
-    - **platforms**: 可选，指定平台，多个平台用逗号分隔，如"baidu,weibo"
-    - **category**: 可选，指定分类，如"科技"、"娱乐"等
-    - **keyword_count**: 可选，返回的关键词数量，默认为200
-    """
+def _read(date, kind, params=None, refresh=False):
+    date = _date(date)
+    params = params or {}
     try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:keyword_cloud:{date}"
-        
-        # 如果不是强制刷新，尝试从缓存获取
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved keyword cloud from cache for {date}")
-                # 如果指定了分类，过滤结果
-                if category and cached_data.get("status") == "success" and "keyword_clouds" in cached_data:
-                    if category in cached_data["keyword_clouds"]:
-                        filtered_data = cached_data.copy()
-                        filtered_data["keyword_clouds"] = {category: cached_data["keyword_clouds"][category]}
-                        return filtered_data
-                return cached_data
-        
-        # 如果缓存中没有或需要刷新，则生成新的关键词云数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_keyword_cloud(date, refresh, keyword_count)
-        return result
-    except Exception as e:
-        log.error(f"Error in keyword cloud analysis: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
+        if refresh:
+            accepted = submit_refresh(date, kind, params, lambda: _execute(date, kind, params))
+            return {'status': 'processing', 'date': date, 'message': '刷新任务已提交' if accepted else '任务已在队列中或队列已满，请稍后重试', 'refresh_queued': accepted}
+        result = get_result(date, kind, params)
+        return result if result is not None else {'status': 'processing', 'date': date, 'message': '分析结果尚未生成，请等待后台任务'}
+    except Exception:
+        log.exception('Failed to read or schedule analysis: %s', kind)
+        return {'status': 'error', 'date': date, 'message': '分析服务暂时不可用，请稍后重试'}
 
-@router.get("/data-visualization")
-async def get_data_visualization(date: Optional[str] = None, refresh: bool = False, platforms: str = None):
-    """
-    获取数据可视化分析
-    
-    提供热点数据的可视化分析，包括主题热度分布图
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **refresh**: 可选，是否强制刷新缓存，默认为False
-    - **platforms**: 可选，指定要分析的平台，多个平台用逗号分隔，例如：baidu,weibo,douyin
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:data_visualization:{date}"
-        
-        # 如果不是强制刷新，尝试从缓存获取
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved data visualization from cache for {date}")
-                return cached_data
-        
-        # 解析平台参数
-        platform_list = None
-        if platforms:
-            platform_list = [p.strip() for p in platforms.split(",") if p.strip()]
-            
-        # 如果缓存中没有或需要刷新，则生成新的可视化数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_data_visualization(date, refresh, platform_list)
-        return result
-    except Exception as e:
-        log.error(f"Error in data visualization: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        }
 
-@router.get("/trend-forecast")
-async def get_trend_forecast(date: Optional[str] = None, refresh: bool = False, time_range: str = "24h"):
-    """
-    获取热点趋势预测分析
-    
-    分析热点话题的演变趋势，预测热点的发展方向
-    
-    - **date**: 可选，指定日期，格式为YYYY-MM-DD，默认为当天
-    - **refresh**: 可选，是否强制刷新缓存，默认为False
-    - **time_range**: 可选，预测时间范围，可选值为 24h(24小时), 7d(7天), 30d(30天)，默认为24h
-    """
-    try:
-        if not date:
-            date = datetime.now(pytz.UTC).strftime("%Y-%m-%d")
-        
-        # 验证时间范围参数
-        valid_time_ranges = ["24h", "7d", "30d"]
-        if time_range not in valid_time_ranges:
-            time_range = "24h"  # 默认使用24小时
-        
-        # 从缓存中获取数据
-        cache_key = f"analysis:trend_forecast:{date}:{time_range}"
-        
-        # 如果不是强制刷新，尝试从缓存获取
-        if not refresh:
-            cached_data = cache.get_cache(cache_key)
-            if cached_data:
-                log.info(f"Retrieved trend forecast from cache for {date}, time_range: {time_range}")
-                return cached_data
-            
-        # 如果缓存中没有或需要刷新，则生成新的趋势预测数据
-        analyzer = TrendAnalyzer()
-        result = analyzer.get_trend_forecast(date, refresh, time_range)
-        return result
-    except Exception as e:
-        log.error(f"Error in trend forecast: {e}")
-        return {
-            "status": "error",
-            "message": str(e),
-            "date": date or datetime.now(pytz.UTC).strftime("%Y-%m-%d"),
-            "time_range": time_range
-        } 
+@router.get('/trend')
+def get_trend_analysis(date: Optional[str] = None, type: str = 'main'):
+    return _read(date, 'trend', {'type': type})
+
+
+@router.get('/platform-comparison')
+def get_platform_comparison(date: Optional[str] = None):
+    return _read(date, 'platform_comparison')
+
+
+@router.get('/cross-platform')
+def get_cross_platform_analysis(date: Optional[str] = None, refresh: bool = False):
+    return _read(date, 'cross_platform', refresh=refresh)
+
+
+@router.get('/advanced')
+def get_advanced_analysis(date: Optional[str] = None, refresh: bool = False):
+    return _read(date, 'advanced_analysis', refresh=refresh)
+
+
+@router.get('/prediction')
+def get_trend_prediction(date: Optional[str] = None):
+    return _read(date, 'prediction')
+
+
+@router.get('/keyword-cloud')
+def get_keyword_cloud(date: Optional[str] = None, refresh: bool = False, platforms: Optional[str] = None,
+                      category: Optional[str] = None, keyword_count: int = Query(200, ge=1, le=1000)):
+    platform_list = sorted(set(p.strip() for p in platforms.split(',') if p.strip())) if platforms else []
+    result = _read(date, 'keyword_cloud', {'keyword_count': keyword_count, 'platforms': platform_list}, refresh)
+    # The scheduled job stores 200 keywords. Smaller unfiltered requests can
+    # use that result without computing a separate variant during the request.
+    if not refresh and not platform_list and keyword_count < 200 and result.get('status') == 'processing':
+        base = _read(date, 'keyword_cloud', {'keyword_count': 200, 'platforms': []})
+        if base.get('status') == 'success':
+            result = {**base, 'keyword_clouds': {key: words[:keyword_count] for key, words in base.get('keyword_clouds', {}).items()}}
+    if category and result.get('status') == 'success' and category in result.get('keyword_clouds', {}):
+        result = {**result, 'keyword_clouds': {category: result['keyword_clouds'][category]}}
+    return result
+
+
+@router.get('/data-visualization')
+def get_data_visualization(date: Optional[str] = None, refresh: bool = False, platforms: Optional[str] = None):
+    platform_list = sorted(set(p.strip() for p in platforms.split(',') if p.strip())) if platforms else []
+    return _read(date, 'data_visualization', {'platforms': platform_list}, refresh)
+
+
+@router.get('/trend-forecast')
+def get_trend_forecast(date: Optional[str] = None, refresh: bool = False, time_range: str = '24h'):
+    if time_range not in ('24h', '7d', '30d'):
+        time_range = '24h'
+    return _read(date, 'trend_forecast', {'time_range': time_range}, refresh)

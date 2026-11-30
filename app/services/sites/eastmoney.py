@@ -64,7 +64,7 @@ class EastMoneyCrawler(Crawler):
                             published_at = published_at.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
                         published_at = published_at.astimezone(datetime.timezone.utc)
                     except (ValueError, TypeError):
-                        published_at = current_time
+                        published_at = None
                     code = news_item.get('code', '').strip()
                     url = f"https://finance.eastmoney.com/a/{code}" if code else "https://kuaixun.eastmoney.com/"
                     
@@ -73,7 +73,8 @@ class EastMoneyCrawler(Crawler):
                         'url': url,
                         'content': summary,
                         'source': 'eastmoney',
-                        'publish_time': published_at.strftime('%Y-%m-%d %H:%M:%S'),
+                        'publish_time': current_time.strftime('%Y-%m-%d %H:%M:%S'),
+                        'source_published_at': published_at.isoformat() if published_at else None,
                         'score': 1000 - idx,
                         'rank': idx + 1
                     }
@@ -84,8 +85,6 @@ class EastMoneyCrawler(Crawler):
                 except Exception:
                     continue
             
-            if cache_list:
-                cache.hset(date_str, self.crawler_name(), json.dumps(cache_list, ensure_ascii=False))
             return result
             
         except Exception as e:
