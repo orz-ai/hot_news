@@ -12,7 +12,7 @@
 
 ## Overview
 
-The Daily Hot News API provides access to real-time hot news data from various platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
+The Daily Hot News API provides access to real-time hot news data from 50 platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
 
 - **Base URL**: `https://news.orz.ai/api/v1/dailynews`
 
@@ -23,28 +23,55 @@ We currently support trending content from the following platforms:
 | Serial No. | Platform Name    | Platform Code | Content Type                                | Status |
 | ---------- | ---------------- | ------------- | ------------------------------------------- | ------ |
 | 1          | Baidu Hot Search | baidu         | Social trends, entertainment, events        | ✅      |
-| 2          | Sspai            | sspai         | Tech, digital, lifestyle                    | ✅      |
+| 2          | Sspai            | shaoshupai    | Tech, digital, lifestyle                    | ✅      |
 | 3          | Weibo Hot Search | weibo         | Social media trends, entertainment, events  | ✅      |
 | 4          | Zhihu Hot List   | zhihu         | Q&A, in-depth content, social topics        | ✅      |
-| 5          | 36Kr             | tskr          | Tech startups, business news                | ✅      |
-| 6          | 52Pojie Forum    | ftpojie       | Technology, software, security              | ✅      |
+| 5          | 36Kr             | 36kr          | Tech startups, business news                | ✅      |
+| 6          | 52Pojie Forum    | 52pojie       | Technology, software, security              | ✅      |
 | 7          | Bilibili         | bilibili      | Videos, anime, gaming, lifestyle            | ✅      |
 | 8          | Douban           | douban        | Books, movies, music, culture               | ✅      |
 | 9          | Hupu             | hupu          | Sports, gaming, digital                     | ✅      |
 | 10         | Baidu Tieba      | tieba         | Interest communities, topic discussions     | ✅      |
 | 11         | Juejin           | juejin        | Programming, technical articles             | ✅      |
-| 12         | TikTok/Douyin    | douyin        | Short video trends, entertainment           | ✅      |
-| 13         | V2EX             | vtex          | Technology, programming, creativity         | ✅      |
+| 12         | Douyin           | douyin        | Short video trends, entertainment           | ✅      |
+| 13         | V2EX             | v2ex          | Technology, programming, creativity         | ✅      |
 | 14         | Toutiao          | jinritoutiao  | News, trending events                       | ✅      |
-| 15         | Stack Overflow   | stackoverflow | Programming Q&A, technical discussions      | ✅      |
-| 16         | GitHub Trending  | github        | Open source projects, programming languages | ✅      |
-| 17         | Hacker News      | hackernews    | Tech news, startups, programming            | ✅      |
-| 18         | Sina Finance     | sina_finance  | Financial news, stock market information    | ✅      |
-| 19         | East Money       | eastmoney     | Financial information, investment advice    | ✅      |
-| 20         | Xueqiu           | xueqiu        | Stock investment, financial community       | ✅      |
-| 21         | Cailianpress     | cls           | Financial news, market updates              | ✅      |
-| 22         | Tencent News     | tenxunwang    | General news, entertainment, technology     | ✅      |
-| 23         | WeChat           | weixin        | Social, information                         | ✅      |
+| 15         | Tencent News     | tenxunwang    | General news, entertainment, technology     | ✅      |
+| 16         | Stack Overflow   | stackoverflow | Programming Q&A, technical discussions      | ✅      |
+| 17         | GitHub Trending  | github        | Open source projects, programming languages | ✅      |
+| 18         | Hacker News      | hackernews    | Tech news, startups, programming            | ✅      |
+| 19         | Sina Finance     | sina_finance  | Financial news, stock market information    | ✅      |
+| 20         | East Money       | eastmoney     | Financial information, investment services  | ✅      |
+| 21         | Xueqiu           | xueqiu        | Stock investment, financial community       | ✅      |
+| 22         | Cailianpress     | cls           | Financial news, market updates              | ✅      |
+| 23         | DEV Community    | devto         | Technical articles, programming             | ✅      |
+| 24         | Lobsters         | lobsters      | Technology news, developer discussions      | ✅      |
+| 25         | Mastodon Trends  | mastodon      | Social trends, fediverse discussions        | ✅      |
+| 26         | Jinse Finance    | jinse         | Financial news, market updates              | ✅      |
+| 27         | IT之家            | ithome        | Technology and digital news                 | ✅      |
+| 28         | The Paper        | thepaper      | News and social trends                      | ✅      |
+| 29         | Jin10            | jin10         | Financial flash news, market updates        | ✅      |
+| 30         | WallstreetCN     | wallstreetcn  | Financial news, market analysis             | ✅      |
+| 31         | Solidot          | solidot       | Technology news, open-source community      | ✅      |
+| 32         | LinuxDo          | linuxdo       | Technology discussions, programming         | ✅      |
+| 33         | HelloGitHub      | hellogithub   | Open-source projects, programming           | ✅      |
+| 34         | NowCoder         | nowcoder      | Programming Q&A, technology discussions     | ✅      |
+| 35         | Sina Hot List    | sina          | News, social trends, events                 | ✅      |
+| 36         | NetEase News     | netease       | News, trending events, entertainment        | ✅      |
+| 37         | Kuaishou         | kuaishou      | Short-video trends, entertainment           | ✅      |
+| 38         | Guokr            | guokr         | Science, technology, in-depth content       | ✅      |
+| 39         | ifeng News       | ifeng         | News and trending events                    | ✅      |
+| 40         | CCTV News        | cctv          | News and trending events                    | ✅      |
+| 41         | Sohu News        | sohu          | News, entertainment, sports                 | ✅      |
+| 42         | People's Daily   | people        | News and trending events                    | ✅      |
+| 43         | Xinhua News      | xinhua        | News and trending events                    | ✅      |
+| 44         | 21st Century     | 21jingji      | Business news and market updates            | ✅      |
+| 45         | China News       | chinanews     | News and trending events                    | ✅      |
+| 46         | Yicai            | yicai         | Business and financial news                 | ✅      |
+| 47         | Huxiu            | huxiu         | Business, technology and culture            | ✅      |
+| 48         | ifanr            | ifanr         | Technology, digital products and lifestyle  | ✅      |
+| 49         | Jiemian News     | jiemian       | Business and general news                   | ✅      |
+| 50         | BBC Chinese      | bbc_zh        | International news and trending events      | ✅      |
 
 ## Usage
 

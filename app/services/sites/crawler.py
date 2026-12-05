@@ -1,5 +1,9 @@
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
+import html
+import re
 from typing import List, Dict, Any
+
 
 class Crawler(ABC):
     def __init__(self):
@@ -11,6 +15,37 @@ class Crawler(ABC):
                           "Chrome/86.0.4240.183 Safari/537.36"
         }
         self.timeout = 10
+
+    @staticmethod
+    def clean_text(value: Any, limit: int | None = None) -> str:
+        """Strip markup and collapse whitespace from third-party content."""
+        text = html.unescape(str(value or ""))
+        text = re.sub(r"<[^>]+>", " ", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        if limit and len(text) > limit:
+            return text[:limit - 3].rstrip() + "..."
+        return text
+
+    @staticmethod
+    def parse_datetime(value: Any, default_timezone=timezone.utc):
+        """Parse ISO or Unix timestamps and return an aware UTC datetime."""
+        if value is None or value == "":
+            return None
+        if isinstance(value, (int, float)) or (
+            isinstance(value, str) and value.strip().isdigit()
+        ):
+            timestamp = float(value)
+            if timestamp > 10_000_000_000:
+                timestamp /= 1000
+            return datetime.fromtimestamp(timestamp, tz=timezone.utc)
+
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        parsed = datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=default_timezone)
+        return parsed.astimezone(timezone.utc)
     
     @abstractmethod
     def fetch(self, date_str: str) -> List[Dict[str, Any]]:
