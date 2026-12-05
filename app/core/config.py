@@ -17,6 +17,7 @@ class AppConfig(BaseModel):
 
 class DatabaseConfig(BaseModel):
     host: str
+    port: int = 3306
     user: str
     password: str
     db: str
@@ -95,13 +96,49 @@ class Config(BaseModel):
 # 全局配置对象
 _config: Optional[Config] = None
 
+
+_ENV_OVERRIDES = (
+    ("app", "host", "HOTNEWS_APP_HOST"),
+    ("app", "port", "HOTNEWS_APP_PORT"),
+    ("app", "debug", "HOTNEWS_APP_DEBUG"),
+    ("database", "host", "HOTNEWS_DB_HOST"),
+    ("database", "port", "HOTNEWS_DB_PORT"),
+    ("database", "user", "HOTNEWS_DB_USER"),
+    ("database", "password", "HOTNEWS_DB_PASSWORD"),
+    ("database", "db", "HOTNEWS_DB_NAME"),
+    ("redis", "host", "HOTNEWS_REDIS_HOST"),
+    ("redis", "port", "HOTNEWS_REDIS_PORT"),
+    ("redis", "db", "HOTNEWS_REDIS_DB"),
+    ("redis", "password", "HOTNEWS_REDIS_PASSWORD"),
+    ("crawler", "interval", "HOTNEWS_CRAWLER_INTERVAL"),
+    ("logging", "level", "HOTNEWS_LOG_LEVEL"),
+    ("logging", "dir", "HOTNEWS_LOG_DIR"),
+    ("llm", "enabled", "HOTNEWS_LLM_ENABLED"),
+    ("llm", "provider", "HOTNEWS_LLM_PROVIDER"),
+    ("llm", "base_url", "HOTNEWS_LLM_BASE_URL"),
+    ("llm", "api_key", "HOTNEWS_LLM_API_KEY"),
+    ("llm", "codex_token", "HOTNEWS_LLM_CODEX_TOKEN"),
+    ("llm", "codex_account_id", "HOTNEWS_LLM_CODEX_ACCOUNT_ID"),
+    ("llm", "model", "HOTNEWS_LLM_MODEL"),
+)
+
+
+def _apply_env_overrides(config_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Overlay deployment secrets and service addresses without changing local YAML."""
+    for section, key, env_name in _ENV_OVERRIDES:
+        value = os.environ.get(env_name)
+        if value is not None:
+            config_data.setdefault(section, {})[key] = value
+    return config_data
+
+
 def load_config() -> Config:
     """加载配置文件"""
     global _config
     if _config is None:
         try:
             with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
-                config_data = yaml.safe_load(f)
+                config_data = _apply_env_overrides(yaml.safe_load(f))
                 _config = Config(**config_data)
         except Exception as e:
             raise RuntimeError(f"Failed to load configuration: {e}")

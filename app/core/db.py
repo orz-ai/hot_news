@@ -19,6 +19,7 @@ def init_db():
         db_config = get_db_config()
         _connection = pymysql.connect(
             host=db_config.host,
+            port=db_config.port,
             user=db_config.user,
             password=db_config.password,
             db=db_config.db,

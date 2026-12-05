@@ -28,7 +28,13 @@ class BrowserManager:
     def _init_driver_path(self):
         """初始化ChromeDriver路径"""
         try:
-            self._driver_path = ChromeDriverManager().install()
+            configured_path = os.environ.get("CHROME_DRIVER_PATH")
+            if configured_path:
+                if not os.path.isfile(configured_path):
+                    raise FileNotFoundError(f"CHROME_DRIVER_PATH does not exist: {configured_path}")
+                self._driver_path = configured_path
+            else:
+                self._driver_path = ChromeDriverManager().install()
             log.info(f"ChromeDriver已安装: {self._driver_path}")
         except Exception as e:
             log.error(f"ChromeDriver安装失败: {str(e)}")
@@ -78,6 +84,10 @@ class BrowserManager:
         options.add_argument("--disable-default-apps")
         # 日志级别
         options.add_argument("--log-level=3")
+
+        browser_path = os.environ.get("CHROME_BINARY_PATH")
+        if browser_path:
+            options.binary_location = browser_path
         
         self._driver = webdriver.Chrome(
             service=Service(self._driver_path), 
@@ -118,4 +128,4 @@ class BrowserManager:
     def shutdown(self):
         """关闭浏览器管理器"""
         with self._lock:
-            self._quit_driver() 
+            self._quit_driver()

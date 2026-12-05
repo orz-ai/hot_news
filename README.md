@@ -60,6 +60,71 @@ curl -i 'https://news.orz.ai/mcp' \
 
 自行部署时，MCP 与后端共用端口，反向代理需要将 `/mcp` 转发到后端并保留请求路径和 `Host`。设置 `MCP_AUTH_TOKEN` 后，客户端需要携带 `Authorization: Bearer <令牌>` 请求头；未设置时允许匿名访问。公开部署建议通过网关配置 TLS、限流和并发限制。`MCP_ALLOWED_HOSTS` 和 `MCP_ALLOWED_ORIGINS` 可配置允许的 Host 和 Origin。
 
+## Docker 部署
+
+仓库已提供后端镜像和 Compose 编排，默认会同时启动后端、MySQL 与 Redis。镜像内包含 Chromium、ChromeDriver 和中文字体，可运行需要浏览器渲染的爬虫。
+
+1. 创建环境变量文件并修改数据库密码：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. 构建并启动：
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. 检查服务：
+
+   ```bash
+   docker compose ps
+   curl http://127.0.0.1:18080/health
+   ```
+
+API 文档位于 `http://127.0.0.1:18080/api/v1/docs`，MCP 地址为 `http://127.0.0.1:18080/mcp`。查看日志使用 `docker compose logs -f backend`，停止服务使用 `docker compose down`。
+
+MySQL、Redis 数据和后端日志分别保存在 Docker 命名卷中。数据库与 Redis 地址、密码以及可选 LLM 凭据通过 `.env` 注入，不需要修改 `config/config.yaml`。主要变量包括：
+
+| 变量 | 用途 |
+| --- | --- |
+| `HOTNEWS_API_PORT` | 后端映射到宿主机的端口，默认 `18080` |
+| `HOTNEWS_DB_NAME` | MySQL 数据库名 |
+| `HOTNEWS_DB_USER` / `HOTNEWS_DB_PASSWORD` | 应用使用的 MySQL 账号 |
+| `HOTNEWS_MYSQL_ROOT_PASSWORD` | MySQL root 密码 |
+| `HOTNEWS_REDIS_PASSWORD` | Redis 密码，留空表示不启用认证 |
+| `HOTNEWS_MCP_AUTH_TOKEN` | `/mcp` 的 Bearer Token，留空表示允许匿名访问 |
+| `HOTNEWS_LLM_*` | LLM 总结配置，Compose 默认关闭 |
+
+API、定时爬虫和调度器运行在同一个后端进程中，生产环境请保持后端单副本运行。使用外部 MySQL 或 Redis 时，可以在 Compose 中移除对应服务，并将 `HOTNEWS_DB_HOST`、`HOTNEWS_REDIS_HOST` 等地址改为外部服务。
+
+### 发布和使用后端镜像
+
+维护者可以将后端镜像推送到 Docker Hub：
+
+```bash
+docker login
+docker build \
+  -t orzai/hotnews-backend:1.0.0 \
+  -t orzai/hotnews-backend:latest \
+  .
+docker push orzai/hotnews-backend:1.0.0
+docker push orzai/hotnews-backend:latest
+```
+
+使用者不需要克隆完整源码，只需要 `docker-compose.release.yml` 和 `.env`：
+
+```bash
+cp .env.example .env
+# 修改 HOTNEWS_BACKEND_IMAGE、HOTNEWS_DB_PASSWORD
+# 和 HOTNEWS_MYSQL_ROOT_PASSWORD
+docker compose -f docker-compose.release.yml pull
+docker compose -f docker-compose.release.yml up -d
+```
+
+`docker-compose.release.yml` 只拉取已发布的后端镜像，不会在本地构建源码。MySQL 和 Redis 仍由 Compose 从 Docker Hub 拉取。
+
 ## 支持平台
 
 我们目前支持以下平台的热点内容获取：
