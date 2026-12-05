@@ -1,0 +1,16 @@
+.git
+.gitignore
+.idea
+.env
+venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+logs
+test
+docs
+README.md
+README_EN.md
+config/config-prod.yaml
+merged_pwd_pool.txt
+wrong_pwds.txt

@@ -1,0 +1,102 @@
+name: hotnews
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${HOTNEWS_DB_NAME:-news_crawler}
+      MYSQL_USER: ${HOTNEWS_DB_USER:-hotnews}
+      MYSQL_PASSWORD: ${HOTNEWS_DB_PASSWORD:?set HOTNEWS_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${HOTNEWS_MYSQL_ROOT_PASSWORD:?set HOTNEWS_MYSQL_ROOT_PASSWORD in .env}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${HOTNEWS_REDIS_PASSWORD:-}
+      TZ: Asia/Shanghai
+    command:
+      - /bin/sh
+      - -c
+      - |
+        if [ -n "$$REDIS_PASSWORD" ]; then
+          exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+        fi
+        exec redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          if [ -n "$$REDIS_PASSWORD" ]; then
+            redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG
+          else
+            redis-cli ping | grep -q PONG
+          fi
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    image: ${HOTNEWS_BACKEND_IMAGE:?set HOTNEWS_BACKEND_IMAGE in .env}
+    pull_policy: always
+    restart: unless-stopped
+    init: true
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      CONFIG_PATH: /app/config/config.yaml
+      TZ: Asia/Shanghai
+      HOTNEWS_APP_HOST: 0.0.0.0
+      HOTNEWS_APP_PORT: 18080
+      HOTNEWS_DB_HOST: mysql
+      HOTNEWS_DB_PORT: 3306
+      HOTNEWS_DB_USER: ${HOTNEWS_DB_USER:-hotnews}
+      HOTNEWS_DB_PASSWORD: ${HOTNEWS_DB_PASSWORD:?set HOTNEWS_DB_PASSWORD in .env}
+      HOTNEWS_DB_NAME: ${HOTNEWS_DB_NAME:-news_crawler}
+      HOTNEWS_REDIS_HOST: redis
+      HOTNEWS_REDIS_PORT: 6379
+      HOTNEWS_REDIS_DB: 0
+      HOTNEWS_REDIS_PASSWORD: ${HOTNEWS_REDIS_PASSWORD:-}
+      HOTNEWS_LOG_DIR: /app/logs
+      HOTNEWS_LLM_ENABLED: ${HOTNEWS_LLM_ENABLED:-false}
+      HOTNEWS_LLM_PROVIDER: ${HOTNEWS_LLM_PROVIDER:-openai-compatible}
+      HOTNEWS_LLM_BASE_URL: ${HOTNEWS_LLM_BASE_URL:-}
+      HOTNEWS_LLM_API_KEY: ${HOTNEWS_LLM_API_KEY:-}
+      HOTNEWS_LLM_CODEX_TOKEN: ${HOTNEWS_LLM_CODEX_TOKEN:-}
+      HOTNEWS_LLM_CODEX_ACCOUNT_ID: ${HOTNEWS_LLM_CODEX_ACCOUNT_ID:-}
+      HOTNEWS_LLM_MODEL: ${HOTNEWS_LLM_MODEL:-}
+      MCP_AUTH_TOKEN: ${HOTNEWS_MCP_AUTH_TOKEN:-}
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost,localhost:*,127.0.0.1,127.0.0.1:*,news.orz.ai}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-http://localhost:*,http://127.0.0.1:*,https://news.orz.ai}
+      CHROME_BINARY_PATH: /usr/bin/chromium
+      CHROME_DRIVER_PATH: /usr/bin/chromedriver
+    ports:
+      - "${HOTNEWS_API_PORT:-18080}:18080"
+    volumes:
+      - backend-logs:/app/logs
+    shm_size: 1gb
+    stop_grace_period: 30s
+
+volumes:
+  mysql-data:
+  redis-data:
+  backend-logs:

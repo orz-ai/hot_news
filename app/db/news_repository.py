@@ -18,7 +18,7 @@ PREFIX = 'news:v2:'
 
 def connect():
     config = get_db_config()
-    return pymysql.connect(host=config.host, user=config.user, password=config.password,
+    return pymysql.connect(host=config.host, port=config.port, user=config.user, password=config.password,
                            database=config.db, charset=config.charset, cursorclass=DictCursor,
                            autocommit=False, connect_timeout=5)
 

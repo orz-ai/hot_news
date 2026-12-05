@@ -96,6 +96,22 @@ There is currently `no explicit rate limiting` on this API, but please use it re
 
 The information provided by this API may not always be accurate or up-to-date. Users should verify the information from other platforms before relying on it.
 
+## Docker Deployment
+
+The backend includes a production image and Docker Compose stack for the API, MySQL, and Redis. The image bundles Chromium, ChromeDriver, and Chinese fonts for browser-based crawlers.
+
+```bash
+cp .env.example .env
+# Edit database passwords and optional credentials in .env.
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:18080/health
+```
+
+The API documentation is available at `http://127.0.0.1:18080/api/v1/docs`, and MCP is served at `http://127.0.0.1:18080/mcp`. MySQL data, Redis data, and backend logs use named Docker volumes.
+
+The backend runs the API, crawler scheduler, and MCP server in one process, so keep it at one replica in production. To use external MySQL or Redis services, update the `HOTNEWS_DB_*` and `HOTNEWS_REDIS_*` values in `docker-compose.yml` or `.env`.
+
 ## Fetch Basic Information API
 
 Method：`GET`
