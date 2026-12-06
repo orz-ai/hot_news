@@ -6,6 +6,7 @@ from .autohome import AutohomeCrawler
 from .baidu import BaiduNewsCrawler
 from .bbc_zh import BbcChineseCrawler
 from .bilibili import BilibiliCrawler
+from .bing import BingCrawler
 from .cctv import CctvCrawler
 from .chinanews import ChinaNewsCrawler
 from .crawler import Crawler
@@ -145,6 +146,7 @@ class CrawlerRegister:
             "anquanke": AnquankeCrawler(),
             "freebuf": FreebufCrawler(),
             "secpulse": SecpulseCrawler(),
+            "bing": BingCrawler(),
         }
         
         self.crawlers = crawler_map

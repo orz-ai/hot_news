@@ -249,6 +249,7 @@ def _get_category_for_platform(platform: str) -> str:
         "anquanke": "安全",
         "freebuf": "安全",
         "secpulse": "安全",
+        "bing": "资讯",
     }
     return categories.get(platform, "其他")
 
@@ -282,6 +283,7 @@ def _get_subcategory_for_platform(platform: str) -> str:
         "anquanke": "安全资讯",
         "freebuf": "网络安全",
         "secpulse": "安全社区",
+        "bing": "热点",
     }
     return subcategories.get(platform, "其他")
 

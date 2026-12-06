@@ -12,7 +12,7 @@
 
 ## Overview
 
-The Daily Hot News API provides access to real-time hot news data from 67 platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
+The Daily Hot News API provides access to real-time hot news data from 68 platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
 
 - **Base URL**: `https://news.orz.ai/api/v1/dailynews`
 
@@ -89,6 +89,7 @@ We currently support trending content from the following platforms:
 | 65         | Anquanke          | anquanke    | Security news, research and industry updates | ✅ |
 | 66         | FreeBuf           | freebuf     | Cybersecurity news, research and community updates | ✅ |
 | 67         | Security Pulse    | secpulse    | Security research, threat intelligence and community insights | ✅ |
+| 68         | Bing Trending      | bing        | Stories, trends and general news from the Bing homepage | ✅ |
 
 ## Usage
 
