@@ -238,7 +238,17 @@ def _get_category_for_platform(platform: str) -> str:
         "stackoverflow": "开发者",
         "jinritoutiao": "资讯",
         "douyin": "娱乐",
-        "shaoshupai": "科技"
+        "shaoshupai": "科技",
+        "woshipm": "商业",
+        "autohome": "汽车",
+        "dongchedi": "汽车",
+        "aihot": "科技",
+        "csdn": "科技",
+        "oschina": "开发",
+        "xianzhi": "安全",
+        "anquanke": "安全",
+        "freebuf": "安全",
+        "secpulse": "安全",
     }
     return categories.get(platform, "其他")
 
@@ -261,7 +271,17 @@ def _get_subcategory_for_platform(platform: str) -> str:
         "stackoverflow": "问答",
         "jinritoutiao": "热点",
         "douyin": "娱乐",
-        "shaoshupai": "数码"
+        "shaoshupai": "数码",
+        "woshipm": "产品管理",
+        "autohome": "论坛精选",
+        "dongchedi": "文章排行",
+        "aihot": "AI资讯",
+        "csdn": "技术文章",
+        "oschina": "开源资讯",
+        "xianzhi": "安全社区",
+        "anquanke": "安全资讯",
+        "freebuf": "网络安全",
+        "secpulse": "安全社区",
     }
     return subcategories.get(platform, "其他")
 

@@ -12,7 +12,7 @@
 
 ## Overview
 
-The Daily Hot News API provides access to real-time hot news data from 50 platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
+The Daily Hot News API provides access to real-time hot news data from 67 platforms. The data is refreshed automatically about every half an hour. This API can be used to retrieve hot news headlines along with their URLs and scores.
 
 - **Base URL**: `https://news.orz.ai/api/v1/dailynews`
 
@@ -72,6 +72,23 @@ We currently support trending content from the following platforms:
 | 48         | ifanr            | ifanr         | Technology, digital products and lifestyle  | ✅      |
 | 49         | Jiemian News     | jiemian       | Business and general news                   | ✅      |
 | 50         | BBC Chinese      | bbc_zh        | International news and trending events      | ✅      |
+| 51         | SMZDM            | smzdm         | Deals, lifestyle and digital product trends | ✅      |
+| 52         | QQ Music         | qqmusic       | Music and entertainment                     | ✅      |
+| 53         | Steam            | steam         | Gaming                                      | ✅      |
+| 54         | TapTap           | taptap        | Gaming                                      | ✅      |
+| 55         | iQIYI            | iqiyi         | Video and entertainment                     | ✅      |
+| 56         | Product Hunt     | producthunt   | Startups and technology                     | ✅      |
+| 57         | Hugging Face     | huggingface   | AI models, open source and tech news        | ✅      |
+| 58         | Woshipm          | woshipm       | Product management, operations and business | ✅      |
+| 59         | Autohome Featured | autohome     | Automotive forum posts, buying and ownership | ✅      |
+| 60         | Dongchedi Rankings | dongchedi   | Automotive news, models and industry trends | ✅      |
+| 61         | AIHOT            | aihot         | AI models, products, industry, papers and opinions | ✅ |
+| 62         | CSDN Blog Rankings | csdn        | Technical articles and developer blogs       | ✅      |
+| 63         | OSChina News     | oschina      | Open-source news, software releases and developer updates | ✅ |
+| 64         | Xianzhi Community | xianzhi     | Cybersecurity research, vulnerability analysis and security insights | ✅ |
+| 65         | Anquanke          | anquanke    | Security news, research and industry updates | ✅ |
+| 66         | FreeBuf           | freebuf     | Cybersecurity news, research and community updates | ✅ |
+| 67         | Security Pulse    | secpulse    | Security research, threat intelligence and community insights | ✅ |
 
 ## Usage
 
