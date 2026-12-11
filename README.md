@@ -1,20 +1,53 @@
-[English](README_EN.md)
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/orz-ai/hot_news/actions)
-[![Web Scraping](https://img.shields.io/badge/Web%20Scraping-enabled-green.svg)](https://github.com/orz-ai/hot_news/)
-[![REST API](https://img.shields.io/badge/REST%20API-available-orange.svg)](https://news.orz.ai/api/v1/docs)
+<pre>
+  _   _  ___ _____   _   _ _______        ______
+ | | | |/ _ \_   _| | \ | | ____\ \      / / ___|
+ | |_| | | | || |   |  \| |  _|  \ \ /\ / /\___ \
+ |  _  | |_| || |   | |\  | |___  \ V  V /  ___) |
+ |_| |_|\___/ |_|   |_| \_|_____|  \_/\_/  |____/
+</pre>
 
-# 每日热点新闻 API
+**跨平台热点，一站聚合。**
 
-- 线上地址：[热点速览](https://news.orz.ai/)
-- 前端项目戳这里：[热点速览 - 前端项目](https://github.com/orz-ai/hot_news_front)
+[![Stars](https://img.shields.io/github/stars/orz-ai/hot_news?style=flat-square&label=stars&color=f97316)](https://github.com/orz-ai/hot_news/stargazers) [![Last commit](https://img.shields.io/github/last-commit/orz-ai/hot_news?style=flat-square&label=last%20commit&color=fb7185)](https://github.com/orz-ai/hot_news/commits/main) [![API](https://img.shields.io/badge/API-FastAPI-0f766e?style=flat-square)](https://news.orz.ai/api/v1/docs) [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-7c3aed?style=flat-square)](https://news.orz.ai/mcp) [![Deploy](https://img.shields.io/badge/deploy-Docker-2563eb?style=flat-square)](#docker-部署)
 
-## 概述
+[简体中文](README.md) / [English](README_EN.md)
 
-每日热点新闻 API 提供来自 68 个平台的实时热点新闻数据。数据大约每半小时自动刷新一次。此 API 可用于检索热点新闻标题及其 URL 和评分。
+[在线体验](https://news.orz.ai/) · [API 文档](https://news.orz.ai/api/v1/docs) · [前端项目](https://github.com/orz-ai/hot_news_front)
 
-- **基础 URL**: `https://news.orz.ai/api/v1/dailynews`
+[快速体验](#快速体验) · [MCP 服务](#mcp-服务) · [Docker 部署](#docker-部署) · [支持平台](#支持平台)
+
+</div>
+
+---
+
+Hot News 聚合新闻、社交、科技、财经和开发者社区的热点，提供 REST API 和只读 MCP 工具。默认爬取间隔为 30 分钟，具体数据更新取决于各平台的爬取情况。
+
+## 功能一览
+
+| | |
+| --- | --- |
+| **[01] 跨平台聚合**<br>集中获取 68 个已注册平台的热榜与新闻链接。 | **[02] REST API**<br>按平台、日期或关键词查询，也可批量获取。 |
+| **[03] MCP 接入**<br>通过 Streamable HTTP 为兼容客户端提供热点工具。 | **[04] 数据分析**<br>查询已生成的跨平台分析与可选 AI 总结。 |
+
+```text
+  SOURCES  -->  CRAWLER  -->  MYSQL / REDIS
+                                  |
+                           REST API / MCP
+                                  |
+                        FRONTEND / CLIENTS
+```
+
+## 快速体验
+
+查询百度热榜：
+
+```sh
+curl 'https://news.orz.ai/api/v1/dailynews/?platform=baidu'
+```
+
+添加 `date=YYYY-MM-DD` 可查询指定日期的榜单；不指定时使用 UTC 当天。也可以打开[交互式 API 文档](https://news.orz.ai/api/v1/docs)查看完整接口。
 
 ## MCP 服务
 
@@ -129,76 +162,81 @@ docker compose -f docker-compose.release.yml up -d
 
 我们目前支持以下平台的热点内容获取：
 
-| 序号 | 平台名称        | 平台代码      | 内容类型                 | 状态 |
-| ---- | --------------- | ------------- | ------------------------ | ---- |
-| 1    | 百度热搜        | baidu         | 社会热点、娱乐、事件     | ✅    |
-| 2    | 少数派          | shaoshupai    | 科技、数码、生活方式     | ✅    |
-| 3    | 微博热搜        | weibo         | 社交媒体热点、娱乐、事件 | ✅    |
-| 4    | 知乎热榜        | zhihu         | 问答、深度内容、社会热点 | ✅    |
-| 5    | 36氪            | 36kr          | 科技创业、商业资讯       | ✅    |
-| 6    | 吾爱破解        | 52pojie       | 技术、软件、安全         | ✅    |
-| 7    | 哔哩哔哩        | bilibili      | 视频、动漫、游戏、生活   | ✅    |
-| 8    | 豆瓣            | douban        | 书影音、文化、讨论       | ✅    |
-| 9    | 虎扑            | hupu          | 体育、游戏、数码         | ✅    |
-| 10   | 百度贴吧        | tieba         | 兴趣社区、话题讨论       | ✅    |
-| 11   | 掘金            | juejin        | 编程、技术文章           | ✅    |
-| 12   | 抖音            | douyin        | 短视频热点、娱乐         | ✅    |
-| 13   | V2EX            | v2ex          | 技术、编程、创意         | ✅    |
-| 14   | 今日头条        | jinritoutiao  | 新闻、热点事件           | ✅    |
-| 15   | 腾讯网          | tenxunwang    | 综合新闻、娱乐、科技     | ✅    |
-| 16   | Stack Overflow  | stackoverflow | 编程问答、技术讨论       | ✅    |
-| 17   | GitHub Trending | github        | 开源项目、编程语言       | ✅    |
-| 18   | Hacker News     | hackernews    | 科技新闻、创业、编程     | ✅    |
-| 19   | 新浪财经        | sina_finance  | 财经新闻、股市资讯       | ✅    |
-| 20   | 东方财富        | eastmoney     | 财经资讯、投资理财       | ✅    |
-| 21   | 雪球            | xueqiu        | 股票投资、财经社区       | ✅    |
-| 22   | 财联社          | cls           | 财经快讯、市场动态       | ✅    |
-| 23   | DEV Community   | devto         | 技术文章、编程           | ✅    |
-| 24   | Lobsters        | lobsters      | 技术新闻、开发者讨论     | ✅    |
-| 25   | Mastodon Trends | mastodon      | 社交热点、网络讨论       | ✅    |
-| 26   | 金色财经        | jinse         | 财经资讯、市场快讯       | ✅    |
-| 27   | IT之家          | ithome        | 科技新闻、数码资讯       | ✅    |
-| 28   | 澎湃新闻        | thepaper      | 新闻、社会热点           | ✅    |
-| 29   | 金十数据        | jin10         | 财经快讯、市场动态       | ✅    |
-| 30   | 华尔街见闻      | wallstreetcn  | 财经新闻、市场分析       | ✅    |
-| 31   | Solidot         | solidot       | 科技新闻、开源资讯       | ✅    |
-| 32   | LinuxDo         | linuxdo       | 技术讨论、编程           | ✅    |
-| 33   | HelloGitHub     | hellogithub   | 开源项目、编程           | ✅    |
-| 34   | 牛客            | nowcoder      | 编程问答、技术讨论       | ✅    |
-| 35   | 新浪热榜        | sina          | 新闻、社会热点、事件     | ✅    |
-| 36   | 网易新闻        | netease       | 新闻、热点事件、娱乐     | ✅    |
-| 37   | 快手热榜        | kuaishou      | 短视频热点、娱乐         | ✅    |
-| 38   | 果壳            | guokr         | 科技、科学、深度内容     | ✅    |
-| 39   | 凤凰网          | ifeng         | 新闻、热点事件           | ✅    |
-| 40   | 央视新闻        | cctv          | 新闻、热点事件           | ✅    |
-| 41   | 搜狐新闻        | sohu          | 新闻、娱乐、体育         | ✅    |
-| 42   | 人民网          | people        | 新闻、热点事件           | ✅    |
-| 43   | 新华网          | xinhua        | 新闻、热点事件           | ✅    |
-| 44   | 21财经          | 21jingji      | 财经新闻、市场动态       | ✅    |
-| 45   | 中国新闻网      | chinanews     | 新闻、热点事件           | ✅    |
-| 46   | 第一财经        | yicai         | 财经新闻、商业资讯       | ✅    |
-| 47   | 虎嗅            | huxiu         | 商业、科技、深度内容     | ✅    |
-| 48   | 爱范儿          | ifanr         | 科技、数码、生活方式     | ✅    |
-| 49   | 界面新闻        | jiemian       | 商业新闻、热点事件       | ✅    |
-| 50   | BBC 中文        | bbc_zh        | 国际新闻、热点事件       | ✅    |
-| 51   | 什么值得买      | smzdm         | 优惠好价、生活方式、数码资讯 | ✅    |
-| 52   | QQ 音乐热歌榜   | qqmusic       | 音乐、娱乐               | ✅    |
-| 53   | Steam 热销榜    | steam         | 游戏                     | ✅    |
-| 54   | TapTap 热门游戏 | taptap        | 游戏                     | ✅    |
-| 55   | 爱奇艺热播榜    | iqiyi         | 视频、娱乐               | ✅    |
-| 56   | Product Hunt    | producthunt   | 创业、科技               | ✅    |
-| 57   | Hugging Face    | huggingface   | AI 模型、开源项目、科技资讯 | ✅ |
-| 58   | 人人都是产品经理 | woshipm      | 产品管理、运营、商业深度内容 | ✅ |
-| 59   | 汽车之家精选    | autohome      | 汽车论坛精选、购车与用车内容 | ✅ |
-| 60   | 懂车帝文章排行  | dongchedi     | 汽车资讯、车型与行业热点 | ✅ |
-| 61   | AIHOT           | aihot         | AI 模型、产品、行业、论文与观点 | ✅ |
-| 62   | CSDN 博客热榜   | csdn          | 技术文章、开发者博客     | ✅ |
-| 63   | 开源中国资讯    | oschina       | 开源技术、软件更新、开发者动态 | ✅ |
-| 64   | 先知社区        | xianzhi       | 网络安全、漏洞分析、安全研究 | ✅ |
-| 65   | 安全客          | anquanke      | 安全资讯、技术研究、行业动态 | ✅ |
-| 66   | FreeBuf         | freebuf       | 网络安全、技术资讯、安全社区 | ✅ |
-| 67   | 安全脉搏        | secpulse      | 安全研究、威胁情报、安全社区 | ✅ |
-| 68   | 必应热点        | bing          | 热门资讯、趋势与综合新闻 | ✅ |
+<details>
+<summary>展开查看全部平台及代码</summary>
+
+| 序号 | 平台名称        | 平台代码      | 内容类型                  | 状态 |
+| ---- | --------------- | ------------- | ------------------------  | --- |
+| 1    | 百度热搜        | baidu         | 社会热点、娱乐、事件      | ✅ |
+| 2    | 少数派          | shaoshupai    | 科技、数码、生活方式      | ✅ |
+| 3    | 微博热搜        | weibo         | 社交媒体热点、娱乐、事件  | ✅ |
+| 4    | 知乎热榜        | zhihu         | 问答、深度内容、社会热点  | ✅ |
+| 5    | 36氪            | 36kr          | 科技创业、商业资讯        | ✅ |
+| 6    | 吾爱破解        | 52pojie       | 技术、软件、安全          | ✅ |
+| 7    | 哔哩哔哩        | bilibili      | 视频、动漫、游戏、生活    | ✅ |
+| 8    | 豆瓣            | douban        | 书影音、文化、讨论        | ✅ |
+| 9    | 虎扑            | hupu          | 体育、游戏、数码          | ✅ |
+| 10   | 百度贴吧        | tieba         | 兴趣社区、话题讨论        | ✅ |
+| 11   | 掘金            | juejin        | 编程、技术文章            | ✅ |
+| 12   | 抖音            | douyin        | 短视频热点、娱乐          | ✅ |
+| 13   | V2EX            | v2ex          | 技术、编程、创意          | ✅ |
+| 14   | 今日头条        | jinritoutiao  | 新闻、热点事件            | ✅ |
+| 15   | 腾讯网          | tenxunwang    | 综合新闻、娱乐、科技      | ✅ |
+| 16   | Stack Overflow  | stackoverflow | 编程问答、技术讨论        | ✅ |
+| 17   | GitHub Trending | github        | 开源项目、编程语言        | ✅ |
+| 18   | Hacker News     | hackernews    | 科技新闻、创业、编程      | ✅ |
+| 19   | 新浪财经        | sina_finance  | 财经新闻、股市资讯        | ✅ |
+| 20   | 东方财富        | eastmoney     | 财经资讯、投资理财        | ✅ |
+| 21   | 雪球            | xueqiu        | 股票投资、财经社区        | ✅ |
+| 22   | 财联社          | cls           | 财经快讯、市场动态        | ✅ |
+| 23   | DEV Community   | devto         | 技术文章、编程            | ✅ |
+| 24   | Lobsters        | lobsters      | 技术新闻、开发者讨论      | ✅ |
+| 25   | Mastodon Trends | mastodon      | 社交热点、网络讨论        | ✅ |
+| 26   | 金色财经        | jinse         | 财经资讯、市场快讯        | ✅ |
+| 27   | IT之家          | ithome        | 科技新闻、数码资讯        | ✅ |
+| 28   | 澎湃新闻        | thepaper      | 新闻、社会热点            | ✅ |
+| 29   | 金十数据        | jin10         | 财经快讯、市场动态        | ✅ |
+| 30   | 华尔街见闻      | wallstreetcn  | 财经新闻、市场分析        | ✅ |
+| 31   | Solidot         | solidot       | 科技新闻、开源资讯        | ✅ |
+| 32   | LinuxDo         | linuxdo       | 技术讨论、编程            | ✅ |
+| 33   | HelloGitHub     | hellogithub   | 开源项目、编程            | ✅ |
+| 34   | 牛客            | nowcoder      | 编程问答、技术讨论        | ✅ |
+| 35   | 新浪热榜        | sina          | 新闻、社会热点、事件      | ✅ |
+| 36   | 网易新闻        | netease       | 新闻、热点事件、娱乐      | ✅ |
+| 37   | 快手热榜        | kuaishou      | 短视频热点、娱乐          | ✅ |
+| 38   | 果壳            | guokr         | 科技、科学、深度内容      | ✅ |
+| 39   | 凤凰网          | ifeng         | 新闻、热点事件            | ✅ |
+| 40   | 央视新闻        | cctv          | 新闻、热点事件            | ✅ |
+| 41   | 搜狐新闻        | sohu          | 新闻、娱乐、体育          | ✅ |
+| 42   | 人民网          | people        | 新闻、热点事件            | ✅ |
+| 43   | 新华网          | xinhua        | 新闻、热点事件            | ✅ |
+| 44   | 21财经          | 21jingji      | 财经新闻、市场动态        | ✅ |
+| 45   | 中国新闻网      | chinanews     | 新闻、热点事件            | ✅ |
+| 46   | 第一财经        | yicai         | 财经新闻、商业资讯        | ✅ |
+| 47   | 虎嗅            | huxiu         | 商业、科技、深度内容      | ✅ |
+| 48   | 爱范儿          | ifanr         | 科技、数码、生活方式      | ✅ |
+| 49   | 界面新闻        | jiemian       | 商业新闻、热点事件        | ✅ |
+| 50   | BBC 中文        | bbc_zh        | 国际新闻、热点事件        | ✅ |
+| 51   | 什么值得买      | smzdm         | 优惠好价、生活方式、数码资讯  | ✅ |
+| 52   | QQ 音乐热歌榜   | qqmusic       | 音乐、娱乐                | ✅ |
+| 53   | Steam 热销榜    | steam         | 游戏                      | ✅ |
+| 54   | TapTap 热门游戏 | taptap        | 游戏                      | ✅ |
+| 55   | 爱奇艺热播榜    | iqiyi         | 视频、娱乐                | ✅ |
+| 56   | Product Hunt    | producthunt   | 创业、科技                | ✅ |
+| 57   | Hugging Face    | huggingface   | AI 模型、开源项目、科技资讯  | ✅ |
+| 58   | 人人都是产品经理 | woshipm      | 产品管理、运营、商业深度内容  | ✅ |
+| 59   | 汽车之家精选    | autohome      | 汽车论坛精选、购车与用车内容  | ✅ |
+| 60   | 懂车帝文章排行  | dongchedi     | 汽车资讯、车型与行业热点  | ✅ |
+| 61   | AIHOT           | aihot         | AI 模型、产品、行业、论文与观点  | ✅ |
+| 62   | CSDN 博客热榜   | csdn          | 技术文章、开发者博客      | ✅ |
+| 63   | 开源中国资讯    | oschina       | 开源技术、软件更新、开发者动态  | ✅ |
+| 64   | 先知社区        | xianzhi       | 网络安全、漏洞分析、安全研究  | ✅ |
+| 65   | 安全客          | anquanke      | 安全资讯、技术研究、行业动态  | ✅ |
+| 66   | FreeBuf         | freebuf       | 网络安全、技术资讯、安全社区  | ✅ |
+| 67   | 安全脉搏        | secpulse      | 安全研究、威胁情报、安全社区  | ✅ |
+| 68   | 必应热点        | bing          | 热门资讯、趋势与综合新闻  | ✅ |
+
+</details>
 
 ## 使用方法
 
@@ -252,7 +290,7 @@ docker compose -f docker-compose.release.yml up -d
 
 ## 网站基础信息接口
 
-[https://news.orz.ai/api/v1/tools/website-meta/?url=https://v2ex.com/](https://orz.ai/api/v1/tools/website-meta/?url=https://v2ex.com/)
+[网站基础信息接口](https://news.orz.ai/api/v1/tools/website-meta/?url=https://v2ex.com/)
 
 使用方法：`GET`
 ```shell
